@@ -1,0 +1,9 @@
+/* Colours and sizes. Change them here; everything else follows. */
+:root{
+  --page:#fbf4f6; --ink:#2a1019; --soft:#6b4a56; --white:#fff;
+  --plum:#6d1a3f; --pink:#f0dbe3; --edge:#e3c6d0; --edge-dark:#c9a3b1;
+  --yellow:#f7b52c; --amber:#fde2a6; --amber-ink:#5a3000;
+  --green:#0b6b4f; --mint:#d5ebe2; --mint-ink:#07402f;
+  --red:#b3261e; --off:#dccbd1; --off-ink:#4a2c37; --focus:#1a5fd0; --hearing:#f59a8c;
+  --round:18px; --gap:12px; --tap:48px; --wide:430px;
+}

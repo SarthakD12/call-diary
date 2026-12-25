@@ -1,0 +1,1 @@
+window.CALL_DIARY_VERSION = '1';
