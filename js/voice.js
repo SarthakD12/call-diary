@@ -3,7 +3,7 @@ import { h, icon, both } from './dom.js';
 import { W } from './words.js';
 
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-const LONGEST = 15000, SHORT_TAP = 350, SILENCE = 30000, LET_GO = 2500, CANNOT = ['not-allowed', 'service-not-allowed', 'network', 'audio-capture', 'language-not-supported'];
+const LONGEST = 15000, HOLD = 300, MOVED = 10, SILENCE = 30000, LET_GO = 2500, CANNOT = ['not-allowed', 'service-not-allowed', 'network', 'audio-capture', 'language-not-supported'];
 let allowed = 'granted'; // the microphone: granted, prompt (ask before the first hold) or denied
 let on = null;           // what is being listened to now
 let note = '';
@@ -21,9 +21,10 @@ export function joined(pieces) {
 }
 
 function start(form) {
+  if (document.hidden) return;
   note = '';
   const me = on = { form, want: true, tapped: false, heard: false, fault: '', since: performance.now(), timer: 0, ear: null };
-  me.over = () => { if (on !== me) return; on = null; clearTimeout(me.timer); note = me.heard ? '' : W.mic[me.fault] || W.mic['no-speech']; form.done(); };
+  me.over = () => { if (on !== me) return; on = null; clearTimeout(me.timer); note = me.heard ? (me.fault ? W.mic.cut : '') : W.mic[me.fault] || W.mic['no-speech']; form.done(); };
   listen(me); form.changed();
 }
 /** The phone ends listening at every short pause; while she holds the mic it simply goes on. */
@@ -50,13 +51,26 @@ function finish() {
   me.want = false; try { me.ear.stop(); } catch { /* already over */ }
   me.timer = setTimeout(me.over, LET_GO); me.form.changed(); // the last words may still come
 }
-/** Stops at once. The words heard so far are already kept. */
-export function stop() { const me = on; if (!me) return; on = null; clearTimeout(me.timer); try { me.ear.abort(); } catch { /* already over */ } }
+/** Stops at once. The words heard so far are already kept. cut: she was interrupted and should hear about it. */
+export function stop(cut) { leave(); const me = on; if (!me) return; on = null; if (cut) note = W.mic.cut; clearTimeout(me.timer); try { me.ear.abort(); } catch { /* already over */ } }
 export const forget = () => { stop(); note = ''; };
 
-let down = null; // the finger on the mic
-const lift = () => { if (!down) return; const held = performance.now() - down.at >= SHORT_TAP, me = down.me; down = null; if (on !== me || !me.want) return; if (held) finish(); else { me.tapped = true; me.form.changed(); } };
-for (const up of ['pointerup', 'pointercancel']) addEventListener(up, lift, true);
+// The finger on the mic. Nothing is heard until it has been still for a moment, so a finger that scrolls the page or only
+// touches the button never starts listening, and never holds up Save.
+let down = null;
+const leave = () => { if (!down) return; clearTimeout(down.timer); down.button.classList.remove('press'); down = null; };
+addEventListener('pointermove', (e) => { if (down && !down.me && Math.hypot(e.clientX - down.x, e.clientY - down.y) > MOVED) leave(); }, true);
+addEventListener('pointercancel', () => { const me = down?.me; leave(); if (me && on === me) finish(); }, true); // before it listens: the page is being scrolled
+addEventListener('pointerup', () => {
+  if (!down) return;
+  const { me, form } = down; leave();
+  if (!me) { note = W.mic.hold; form.done(); } else if (on === me) finish(); // too short: say how it is done
+}, true);
+function press(e, button, form) {
+  leave();
+  const mine = down = { x: e.clientX, y: e.clientY, button, form, me: null, timer: setTimeout(() => { if (down !== mine) return; start(form); mine.me = on; }, HOLD) };
+  button.classList.add('press');
+}
 
 async function ask(form) {
   try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); know('granted'); note = ''; } catch { know('denied'); note = W.mic['not-allowed']; }
@@ -75,10 +89,11 @@ export function show(form) {
   form.dress = dress;
   if (first) button.addEventListener('click', () => ask(form));
   else {
-    button.addEventListener('pointerdown', (e) => { if (e.button) return; if (on) { if (on.tapped) finish(); return; } start(form); down = { at: performance.now(), me: on }; });
+    button.addEventListener('pointerdown', (e) => { if (e.button) return; if (on) { if (on.tapped) finish(); return; } press(e, button, form); });
+    button.addEventListener('touchmove', (e) => { if (down?.me) e.preventDefault(); }, { passive: false }); // while it listens, a trembling finger does not scroll the page
     button.addEventListener('click', (e) => { if (e.detail) return; if (on) finish(); else { start(form); if (on) { on.tapped = true; form.changed(); } } }); // keyboard and screen readers
     button.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   const say = Speech ? note : W.needChrome;
-  return [button, say && h('div.say', { role: 'status' }, say)];
+  return [say && h('div.say', { role: 'status' }, say), button]; // the line above the button, where her eyes are
 }

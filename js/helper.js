@@ -4,11 +4,12 @@ import { API } from './reply.js';
 import * as store from './store.js';
 
 let session = '', ahead = 0, tooOld = false;
+export const patience = { save: 60000, load: 45000 }; // how long to wait for an answer
 export const setSession = (s) => { session = s; };
 export const startClock = () => { ahead = +store.getShared('clock', 0) || 0; };
 /** The time by the helper's clock, also without internet. */
 export const now = () => Date.now() + ahead;
-/** True when the helper has moved on so far that this app must be opened again. */
+/** True when the helper has moved on so far that this app must be opened again. minApp is the version of the page (version.js). */
 export const isTooOld = () => tooOld;
 
 const address = () => window.CALL_DIARY?.helper || '';
@@ -19,8 +20,8 @@ let demo = null;
 /** In the demo a stand-in answers, and the internet is never used. */
 export const useDemo = (answer) => { demo = answer; };
 
-/** Asks the helper. Always gives an answer: { ok, code, retry, ... }; code NET means it could not be reached. */
-export async function ask(action, data = {}, wait = 45000) {
+/** Asks the helper. Always gives an answer: { ok, code, retry, ... }; code NET means it could not be reached, SLOW that no answer came in time. */
+export async function ask(action, data = {}, wait = patience.save) {
   if (store.DEMO) { const r = demo ? await demo(action, data) : { ok: false, code: 'SETUP_NEEDED' }; if (r.ok) ahead = msOf(r.serverTime) - Date.now(); return r; }
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), wait), body = JSON.stringify({ action, app: API, session, ...data });
   try {
@@ -30,9 +31,9 @@ export async function ask(action, data = {}, wait = 45000) {
     if (typeof r?.ok !== 'boolean') throw new Error('not an answer');
     const t = msOf(r.serverTime);
     if (t) { ahead = t - Date.now(); store.putShared('clock', ahead); }
-    tooOld = r.minApp > API;
+    tooOld = r.minApp > parseInt(window.CALL_DIARY_VERSION, 10);
     return r;
-  } catch { return { ok: false, code: 'NET', retry: true }; } finally { clearTimeout(timer); }
+  } catch { return { ok: false, code: stop.signal.aborted ? 'SLOW' : 'NET', retry: true }; } finally { clearTimeout(timer); }
 }
 
 /** A helper that is switched off looks like no internet. Our own page tells the two apart. */

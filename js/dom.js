@@ -22,7 +22,9 @@ export const picture = (size, box, shapes, cls = '') => shape(['svg', { width: s
 export const icon = (name, size = 28) => { const known = Object.hasOwn(ICONS, name) ? name : 'call', el = picture([size, size], '0 0 24 24', ICONS[known], 'ic'); el.dataset.icon = known; return el; };
 
 /** Two languages: Hindi with English under it. */
-export const both = ([hi, en], cls = 'en') => [hi, h('span', { class: cls }, en)];
+export const both = ([hi, en], cls = 'en') => [hi, h('span', { class: cls, lang: 'en' }, en)];
+/** A sign that is only for the eyes; a screen reader leaves it out. */
+export const mark = (sign) => h('span', { 'aria-hidden': 'true' }, sign + ' ');
 export const slash = ([hi, en]) => hi + ' / ' + en;
 /** Icon beside the words, or above them. */
 export const beside = (pic, words) => h('span.ib', null, pic, h('span', null, words));

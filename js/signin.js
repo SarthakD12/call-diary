@@ -34,7 +34,7 @@ async function check(idToken) {
   if (checking || !idToken) return;
   checking = true; message(W.signCheck);
   let r;
-  for (let i = 0; i < 4; i++) { r = await ask('signIn', { idToken, session: undefined }, 40000); if (r.ok || !r.retry || (r.code === 'NET' && i > 0)) break; await new Promise((x) => setTimeout(x, 2500)); }
+  for (let i = 0; i < 4; i++) { r = await ask('signIn', { idToken, session: undefined }, 40000); if (r.ok || !r.retry || r.code === 'SLOW' || (r.code === 'NET' && i > 0)) break; await new Promise((x) => setTimeout(x, 2500)); }
   checking = false;
   if (r.ok && r.session) {
     const who = String(r.person || 'me').replace(/\W/g, '');

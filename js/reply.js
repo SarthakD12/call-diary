@@ -7,8 +7,8 @@ const FIRST_RESULTS = [
   { result: 'Share biodata', hindi: 'बायोडाटा भेजें', does: 'biodata', icon: 'bio' },
   { result: 'Call back later', hindi: 'बाद में कॉल', does: 'later', icon: 'later' },
   { result: 'Did not pick', hindi: 'नहीं उठाया', does: 'again', icon: 'nopick' },
-  { result: 'Not interested', hindi: 'मना किया', does: 'end', icon: 'no' },
-  { result: 'Not good profile', hindi: 'हमें ठीक नहीं', does: 'end', icon: 'down' },
+  { result: 'Not interested', hindi: 'उन्होंने मना किया', does: 'end', icon: 'no' },
+  { result: 'Not good profile', hindi: 'हमें रिश्ता ठीक नहीं लगा', does: 'end', icon: 'down' },
   { result: 'Wrong number', hindi: 'गलत नंबर', does: 'wrong', icon: 'wrong' }
 ];
 const DOES = ['biodata', 'later', 'again', 'end', 'wrong'];
@@ -25,9 +25,9 @@ export function readGirl(g) {
   for (const k of GIRL) out[k] = text(g[k]);
   out.momCalls = Array.isArray(g.momCalls) ? g.momCalls.map(text).filter(Boolean) : [];
   out.numbers = list(g.numbers).filter((n) => /^\+\d{8,15}$/.test(n.dial) && /^\d{8,15}$/.test(n.whatsapp))
-    .map((n) => ({ show: text(n.show), dial: n.dial, whatsapp: n.whatsapp, abroad: n.abroad === true, wrong: n.wrong === true, notPicked: count(n.notPicked) }));
+    .map((n) => ({ show: text(n.show), dial: n.dial, whatsapp: n.whatsapp, note: text(n.note), abroad: n.abroad === true, wrong: n.wrong === true, notPicked: count(n.notPicked) }));
   const last = object(g.last);
-  out.last = last.result ? { callId: text(last.callId), at: text(last.at), result: text(last.result), number: text(last.number), whoCalled: last.whoCalled === 'they' ? 'they' : 'we' } : null;
+  out.last = last.result ? { callId: text(last.callId), at: text(last.at), result: text(last.result), number: text(last.number), whoCalled: last.whoCalled === 'they' ? 'they' : 'we', remark: text(last.remark) } : null;
   return out;
 }
 
@@ -43,14 +43,15 @@ export function readReply(r) {
   const quick = Array.isArray(set.quickTimes) ? set.quickTimes.filter((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)).slice(0, 6) : [];
   return {
     girls: list(r.girls).map(readGirl).filter((g) => g.site && g.id),
-    sites: list(r.sites).filter((s) => text(s.site)).map((s) => ({ site: s.site, count: count(s.count), hidden: count(s.hidden), oddNumbers: count(s.oddNumbers), noId: count(s.noId), problem: text(s.problem), missingColumns: Array.isArray(s.missingColumns) ? s.missingColumns.map(text) : [] })),
+    sites: list(r.sites).filter((s) => text(s.site)).map((s) => ({ site: s.site, count: count(s.count), hidden: count(s.hidden), oddNumbers: count(s.oddNumbers), check: Array.isArray(s.check) ? s.check.map(text) : [], repeated: Array.isArray(s.repeated) ? s.repeated.map(text) : [], noId: count(s.noId), problem: text(s.problem), missingColumns: Array.isArray(s.missingColumns) ? s.missingColumns.map(text) : [] })),
     progress: readProgress(r.progress),
     messages: Object.entries(messages).filter(([, m]) => m && typeof m === 'object').map(([site, m]) => ({ site, parents: text(m.parents), herself: text(m.herself), ready: m.ready === true, cold: text(m.cold), coldReady: m.coldReady === true, tried: text(m.tried) })),
     results: results.length ? results : FIRST_RESULTS,
     settings: { askAgainHours: set.askAgainHours > 0 ? +set.askAgainHours : 3, quickTimes: quick.length ? quick : ['11:00', '14:00', '17:00', '20:00'], whatsappAfter: set.whatsappAfter >= 1 ? +set.whatsappAfter : 3,
       goal: on.goal !== false, voice: on.voice !== false, questions: on.questions !== false, biodataReminder: on.biodataReminder !== false, whatsapp: on.whatsapp !== false, log: on.log !== false },
+    savedCalls: Array.isArray(r.savedCalls) ? r.savedCalls.map(text) : [], // already in the tracker, though this phone may not know it yet
     openCalls: list(r.unfinishedCalls).filter((c) => text(c.callId) && text(c.site) && text(c.girlId)),
-    son: text(r.son), sonHindi: text(r.sonHindi), notes: Array.isArray(r.settingsProblems) ? r.settingsProblems.map(text) : []
+    forSon: list(r.forSon).map((x) => ({ what: text(x.what), site: text(x.site), girlId: text(x.girlId) })), son: text(r.son), sonHindi: text(r.sonHindi), notes: Array.isArray(r.settingsProblems) ? r.settingsProblems.map(text) : []
   };
 }
 
