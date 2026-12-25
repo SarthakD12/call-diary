@@ -283,7 +283,7 @@ function finishAnswers(cards) {
 function writeTo(g, number = '') { S.done = { asking: false }; go('message', { key: g.key, message: { from: 'cold', id: newId(), number } }); }
 function openedChat() { log('Message opened', app.girl()); setTimeout(() => go('sent'), 0); }
 /** "No, not sent": the same as leaving. */
-function notSent() { log('Not sent', app.girl()); backFromMessage(); }
+function notSent() { log('Not sent', app.girl()); if (S.message?.from === 'done' && S.done) S.done = { ...S.done, answered: true }; backFromMessage(); }
 /** Leaving without sending. A biodata that is owed stays on Home as a reminder. */
 function backFromMessage() { const from = S.message?.from; if (from === 'done') go('done'); else if (from === 'owed') go('list', { site: '@owed' }); else go('girl'); }
 function sent() {

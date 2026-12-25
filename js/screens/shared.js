@@ -17,7 +17,9 @@ export function stands(app, g, past) {
 const FACTS = [
   ['age', (g) => [W.years(g.age), g.height, g.city].filter(Boolean).join(', ')],
   ['community', (g) => g.community],
-  ['native', (g) => [g.nativePlace, g.gotra, W.manglik(g.manglik)].filter(Boolean).join('; ')],
+  ['native', (g) => g.nativePlace],
+  ['gotra', (g) => g.gotra],
+  ['manglik', (g) => W.manglik(g.manglik)],
   ['education', (g) => g.education],
   ['job', (g) => g.job],
   ['parents', (g) => [g.fatherJob && W.father + g.fatherJob, g.motherJob && W.mother + g.motherJob].filter(Boolean).join('\n')],

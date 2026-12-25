@@ -98,7 +98,7 @@ h1 .en{font-size:22px}
 .facts{background:var(--white);border:2px solid var(--edge);border-radius:var(--round);padding:4px 14px}
 .fact{display:flex;flex-wrap:wrap;gap:0 10px;padding:7px 0;border-top:1px solid var(--line)}
 .fact:first-child{border-color:transparent}
-.label{min-width:92px;flex-shrink:0;line-height:1.15;font-size:17px}
+.label{flex:0 0 104px;line-height:1.15;font-size:17px}
 .label div{font-size:16px;color:var(--soft)}
 .value{flex:1 1 9em;min-width:0;font-size:18px;line-height:1.22;white-space:pre-line;align-self:center}
 .number{display:flex;flex-wrap:wrap;gap:10px}

@@ -1,1 +1,1 @@
-window.CALL_DIARY_VERSION = '3';
+window.CALL_DIARY_VERSION = '4';

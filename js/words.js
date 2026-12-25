@@ -95,11 +95,11 @@ export const W = {
 
   // Her page
   years: (age) => /^\d+$/.test(age) ? age + ' साल' : age,
-  facts: { age: ['उम्र, शहर', 'Age, city'], community: ['जाति', 'Community'], native: ['गाँव, गोत्र', 'Native place, gotra'], education: ['पढ़ाई', 'Education'], job: ['नौकरी', 'Job'], parents: ['माता-पिता', 'Parents'], siblings: ['भाई-बहन', 'Siblings'], status: ['स्थिति', 'Status'], note: ['आपने लिखा था', 'Your last note'], same: ['यही नंबर', 'Same number'], earlier: ['पिछली बात', 'Earlier calls'] },
+  facts: { age: ['उम्र, शहर', 'Age, city'], community: ['जाति', 'Community'], native: ['गाँव', 'Native place'], gotra: ['गोत्र', 'Gotra'], manglik: ['मांगलिक', 'Manglik'], education: ['पढ़ाई', 'Education'], job: ['नौकरी', 'Job'], parents: ['माता-पिता', 'Parents'], siblings: ['भाई-बहन', 'Siblings'], status: ['स्थिति', 'Status'], note: ['आपने लिखा था', 'Your last note'], same: ['यही नंबर', 'Same number'], earlier: ['पिछली बात', 'Earlier calls'] },
   father: 'पिता: ', mother: 'माता: ',
   /** "Active, verified" from a site without requests: only "verified" means something to her. */
   status: (s) => !noRequests(s) ? inWords(s) : /(^|[^a-z])verified/i.test(s.replace(/not verified/i, '')) ? 'जाँची हुई प्रोफ़ाइल / Verified' : '',
-  manglik: (m) => /^no$/i.test(m) ? 'मांगलिक नहीं' : /^yes$/i.test(m) ? 'मांगलिक' : m && !/mangl/i.test(m) ? 'Manglik: ' + m : m,
+  manglik: (m) => /^no$/i.test(m) ? 'नहीं / No' : /^yes$/i.test(m) ? 'हाँ / Yes' : m,
   madeByHerself: 'लड़की ने खुद बनाई, नंबर उनका अपना हो सकता है / Made by herself, may be her number', madeByParents: 'माता-पिता ने बनाई / Made by parents', madeBy: (x) => 'प्रोफ़ाइल इन्होंने बनाई / Made by: ' + x,
   call: 'कॉल करें / Call', chat: ['WhatsApp', 'खोलें / Open'], chatCall: 'WhatsApp कॉल / Call', phoneCall: ['फ़ोन कॉल', 'Phone call'], abroad: 'विदेश', chatCallHow: ['WhatsApp खुलेगा, ऊपर फ़ोन का निशान दबाएँ', 'WhatsApp opens; press the phone sign at the top'],
 
@@ -141,7 +141,7 @@ export const W = {
   youChose: ['आपने चुना', 'You chose'], saved: 'सेव हो गया / Saved', saving: 'सेव हो रहा है... / Saving...', safeHere: 'फ़ोन में सुरक्षित, बाद में सेव होगा / Safe on the phone, will be saved later',
   allWrong: (first, n, data) => [first + (n === 1 ? ' का नंबर गलत निकला।' : n === 2 ? ' के दोनों नंबर गलत निकले।' : ' के सभी नंबर गलत निकले।') + ` अब ये ${data?.sonHindi || data?.son || 'आपके बेटे'} की लिस्ट में जाएँगी। आपको और कुछ नहीं करना है।`,
     (n === 1 ? `${first}'s number is wrong.` : `${n === 2 ? 'Both' : 'All'} of ${first}'s numbers are wrong.`) + ` She now goes to ${data?.son || 'your son'}'s list. You don't need to do anything more.`],
-  bioReady: ['मैसेज, बायोडाटा और फ़ोटो तैयार हैं', 'Message, biodata and photos are ready'], sendBio: ['WhatsApp पर भेजें', 'Send on WhatsApp'], bioNotReady: ['बायोडाटा का मैसेज अभी तैयार नहीं है। अपने बेटे को बताएँ।', 'The biodata message is not ready yet. Please tell your son.'],
+  bioReady: ['मैसेज, बायोडाटा और फ़ोटो तैयार हैं', 'Message, biodata and photos are ready'], sendBio: ['WhatsApp पर भेजें', 'Send on WhatsApp'], bioNoNumber: ['इनका कोई नंबर WhatsApp के लिए नहीं है, इसलिए बायोडाटा यहाँ से नहीं भेजा जा सकता। अपने बेटे को बताएँ, फिर नीचे के बटन से आगे बढ़ें।', 'There is no WhatsApp number for this family, so the biodata cannot be sent from here. Please tell your son, then go on with the button below.'], bioNotReady: ['बायोडाटा का मैसेज अभी तैयार नहीं है। अपने बेटे को बताएँ।', 'The biodata message is not ready yet. Please tell your son.'],
   nextFamily: ['अगला परिवार', 'Next family'], otherNumber: ['दूसरा नंबर आज़माएँ', 'Try her other number'], nextGirl: ['अगली प्रोफ़ाइल', 'Next profile'], goHome: ['होम पर जाएँ', 'Go home'],
 
   // WhatsApp message
