@@ -44,7 +44,7 @@ function answer(action, req) {
   const out = { ok: true, api: 1, minApp: 1, serverTime: stamp(t) };
   if (action === 'load') {
     const sites = SITES;
-    Object.assign(out, { girls: db.girls, progress: db.progress, sites: sites.map((site) => ({ site, count: db.girls.filter((g) => g.site === site).length, hidden: site === 'Jeevansathi' ? 4 : 0 })),
+    Object.assign(out, { girls: db.girls, progress: db.progress, savedCalls: Object.keys(db.saved), sites: sites.map((site) => ({ site, count: db.girls.filter((g) => g.site === site).length, hidden: site === 'Jeevansathi' ? 4 : 0 })),
       messages: Object.fromEntries(sites.map((site) => [site, { parents: parents(site), herself: herself(site), ready: true, cold: cold(site), coldReady: true, tried: 'I tried calling you but could not reach you.' }])) });
   } else if (action === 'saveCall' && !db.saved[req.callId]) {
     db.saved[req.callId] = true; change('saveCall', req);

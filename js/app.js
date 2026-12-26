@@ -189,8 +189,8 @@ function save(told) {
   const { does } = resultOf(data(), c.result), timed = does === 'later';
   if (timed && missing(c, t)) return draw();
   const key = keyOf(c.site, c.girlId), before = world().by.get(key), old = c.start && dayOf(c.start) < dayOf(t), at = old ? c.start : t; // left open on an earlier day: it keeps its own day and time
-  const unsure = does === 'wrong' && !c.number && before, number = c.number || (asked ? told : unsure && before.live.length === 1 ? before.live[0].show : '');
-  if (unsure && !asked && before.live.length > 1) return go('which');
+  const unsure = does === 'wrong' && !c.number && before, number = c.number || (asked ? told : '');
+  if (unsure && !asked && before.live.length > 0) return go('which'); // also with one number: nothing is guessed
   const was = { result: c.result, number, whoCalled: c.whoCalled, at: stamp(at), savedOn: dayOf(t), date: timed ? c.date : '', clock: timed ? c.clock : '', remark: c.remark.trim() };
   if (c.fixes) return saveFix(c, was);
   // Written down as a saved call first; only then the open form goes.

@@ -20,7 +20,8 @@ export function withCall(g, call, data) {
 
 /** The girl after the result of her last call was changed. The helper works it out from all her calls; this is for the wait. */
 function corrected(g, d, data) {
-  if (g.last?.callId === d.callId && g.last.result === d.result && g.last.remark === (d.remark || '')) return g; // it is there already
+  const when = resultOf(data, d.result).does === 'later' ? d.callBackDate + ' ' + d.callBackTime : null; // a new day or time alone is a change too
+  if (g.last?.callId === d.callId && g.last.result === d.result && g.last.remark === (d.remark || '') && (when === null || g.callAgainAt === when)) return g; // it is there already
   const was = resultOf(data, d.was.result).does, same = (n) => n.show === d.was.number;
   g = { ...g, numbers: g.numbers.map((n) => !same(n) ? n : was === 'wrong' ? { ...n, wrong: false } : was === 'again' ? { ...n, notPicked: Math.max(0, n.notPicked - 1) } : n) };
   if (g.biodataOwedCallId === d.callId) g.biodataOwedCallId = '';
