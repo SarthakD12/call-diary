@@ -41,7 +41,7 @@ function answer(action, req) {
   const real = Date.now(), db = store.get('sheet') || beginning(real), t = real + db.ahead, data = { results: [] };
   if (db.progressDay !== dayOf(t)) { Object.assign(db.progress, { callsToday: 0, callsInTime: 0, wonToday: false }); db.progressDay = dayOf(t); }
   const change = (what, d) => { db.girls = db.girls.map((g) => withWaiting(readReply({ girls: [g] }).girls[0], { what, at: t, data: d }, data)); };
-  const out = { ok: true, api: 1, minApp: 1, serverTime: stamp(t) };
+  const out = { ok: true, api: 1, minApp: 1, serverTime: stamp(t) }, had = action === 'saveCall' && !!db.saved[req.callId];
   if (action === 'load') {
     const sites = SITES;
     Object.assign(out, { girls: db.girls, progress: db.progress, savedCalls: Object.keys(db.saved), sites: sites.map((site) => ({ site, count: db.girls.filter((g) => g.site === site).length, hidden: site === 'Jeevansathi' ? 4 : 0 })),
@@ -55,7 +55,7 @@ function answer(action, req) {
   else if (action === 'messageSent') change('messageSent', req);
   else if (action === 'whatsappSent') change('whatsappSent', { ...req, at: t });
   else if (action === 'answerNo') change('answerNo', { girls: req.girls.map((g) => ({ ...g, at: t })) });
-  if (action === 'saveCall') out.progress = db.progress;
+  if (action === 'saveCall') { out.progress = db.progress; out.alreadySaved = had; }
   store.keep('sheet', db);
   return out;
 }

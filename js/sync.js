@@ -137,7 +137,9 @@ function arrived(item, r) {
   const data = state.data, d = item.data;
   if (data) {
     const key = keyOf(d.site, d.girlId), girl = r.girl ? readGirl(r.girl) : null;
-    data.girls = data.girls.map((g) => girl && keyOf(g.site, g.id) === key ? girl : withWaiting(g, item, data));
+    const call = item.what === 'saveCall', known = call && (r.alreadySaved === true || data.savedCalls.includes(d.callId)); // the lists have this call already: it counts once
+    data.girls = data.girls.map((g) => girl && keyOf(g.site, g.id) === key ? girl : known ? g : withWaiting(g, item, data));
+    if (call && !data.savedCalls.includes(d.callId)) data.savedCalls = [...data.savedCalls, d.callId];
     if (r.progress) { data.progress = readProgress(r.progress); data.progressAt = now(); }
     keepLists();
   }

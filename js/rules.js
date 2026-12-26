@@ -25,7 +25,7 @@ function corrected(g, d, data) {
   const was = resultOf(data, d.was.result).does, same = (n) => n.show === d.was.number;
   g = { ...g, numbers: g.numbers.map((n) => !same(n) ? n : was === 'wrong' ? { ...n, wrong: false } : was === 'again' ? { ...n, notPicked: Math.max(0, n.notPicked - 1) } : n) };
   if (g.biodataOwedCallId === d.callId) g.biodataOwedCallId = '';
-  return withCall(g, { ...d, number: d.number || d.was.number, whoCalled: d.was.whoCalled, at: msOf(d.was.at) }, data);
+  return withCall(g, { ...d, number: typeof d.number === 'string' ? d.number : d.was.number, whoCalled: d.was.whoCalled, at: msOf(d.was.at) }, data);
 }
 
 /** The girl after one thing that still waits on this phone: a call, "message sent", a WhatsApp without a conversation, or "they did not call". */
