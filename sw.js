@@ -1,7 +1,7 @@
 // Keeps only the app's own files, so that it opens without internet. Tracker details never pass through here:
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.py fills in the two lines below. A file changed without a release never reaches an installed app.
-const NAME = 'call-diary-6-43c001da';
+const NAME = 'call-diary-7-80829cfc';
 const FILES = {
   "./": "sha256-rx8zG9+UzXcDp0fIXwWfxNtB0RJ9UG1BQ3zRfIcHmVw=",
   "colours.css": "sha256-YqW7AFBQEBc0wmPgpmNIJI99wt+R2/kc24gNkRT2yv4=",
@@ -12,7 +12,7 @@ const FILES = {
   "fonts/mukta-latin-700-normal.woff2": "sha256-GQe1vJIsFfTrBUPqAHBMs2Z0W5E2Vt0yZNXm2wPh4nY=",
   "icon-192.png": "sha256-8SgjdKUS1+7I89c5OJqb4j55N+5wRuGmrcOjfVL2M7s=",
   "icon-512.png": "sha256-+kToQOfGpfZVX9yuD28vdzmlk/JFoprRDfRnDCicL4k=",
-  "js/app.js": "sha256-9guPNwTgLqBE1KXfEmHTOH47+Ex955BW0Od5p77yMvQ=",
+  "js/app.js": "sha256-M+x4X4LklZC9lXTVROPOhbxCfwgpMpqa9oaOUnx7QxQ=",
   "js/demo.js": "sha256-cmaPtKyewGz+SBaGbPW5eQvm21S1ZVM5wG2fGxDZ5ao=",
   "js/dom.js": "sha256-uVqCpFZABoOpMAu8lTOkWDN1XV2YRBLXGGAPXnhlHbM=",
   "js/goal.js": "sha256-Vz2VkIGA+KqQleTLGNmRoD5IbFMnclPkS/BQwZ1iiK4=",
@@ -25,11 +25,11 @@ const FILES = {
   "js/phone.js": "sha256-/I4xkD9QgIpwxGEBn0C/hawIN+WEXiauoF7FbHW94uI=",
   "js/problems.js": "sha256-dPUPUUDrwrDMH3RPYNlCFvuAjymZGw+XmCsZ5I97EvA=",
   "js/reply.js": "sha256-GeVDXBN+bIviZ6jF7WNuusOwUXXKE1w0Q8UZYD931H4=",
-  "js/rules.js": "sha256-cWzaAEtUURJtalPUP07X5ggoHcPTX6Vv/nOi6goLplc=",
+  "js/rules.js": "sha256-fs7rP3o/Srq0NDDcEWOVZxaLrrtDKtIBwvRiJibxPm8=",
   "js/screens/after.js": "sha256-m5wCMWbF8q3t4cefdiNf9QrnH6eYVUoZXIFW0g/khA4=",
   "js/screens/dates.js": "sha256-y0jmr8w8K5ZFa3tnTcUtk/DMrSdyzmPFCAh/wc+/Sx4=",
   "js/screens/details.js": "sha256-xCEc1bUcdui+rE6/Rzx/tadstdZjesYzxK7p7CRNCD8=",
-  "js/screens/done.js": "sha256-NL48z1/FKN6u0nbfQlxD8uhHHSxnojMSOW2daAy+92c=",
+  "js/screens/done.js": "sha256-2PZYkUDFAlSHDKAXRU0cuYRl2wOJ7Gnu8WdLk53nPao=",
   "js/screens/dropping.js": "sha256-prHd3ch7nBGsEZ+wwNXqialcbLPim8KyfRk9K5icVNg=",
   "js/screens/girl.js": "sha256-+XsL3uThO6g8ZoqCigqDeW3jDthivBghWXwKOWpf8+w=",
   "js/screens/home.js": "sha256-pz4QSex/p0AtH9GgM36H+YVFU5Abb3sye/7srI62hRY=",
@@ -42,15 +42,15 @@ const FILES = {
   "js/screens/sent.js": "sha256-pXExXpWnRbwqkIng1hp5m33R5Eu0MM+itWx3wgrKSbk=",
   "js/screens/shared.js": "sha256-XdQUMi46yrTqFnMvJQs7a/HvqHsEvRY0tklgc1/tIJA=",
   "js/screens/signout.js": "sha256-xAetAsLL/QuwBoc84jZrsEnyOZLsLgFLzl0v1kYlO5A=",
-  "js/screens/which.js": "sha256-QZk5ihxF42i4R2YLEe0K4BjOfUfxt9g3yzBQZ87lg1s=",
+  "js/screens/which.js": "sha256-GKrnU4iRWR7keQTR2t0U606P4Sjqs44GKad9fdBMmCU=",
   "js/signin.js": "sha256-Au66avRFF6G6cwxVhyh9rBTcziO6JatJIbeUHnw+0Y4=",
   "js/store.js": "sha256-T5rcEvrXK6A7khs2MPw1mijvVQKcryfGepkgRbhmkrg=",
-  "js/sync.js": "sha256-n/PYGRjatZg3tEBtZW+MXpoTnx3iS3Q8ZM3ihLxDNk0=",
+  "js/sync.js": "sha256-Wfg0ZNg5GcSC5JydyG3+1hWqt+kPI/hvIVCVf7Ecr1Q=",
   "js/time.js": "sha256-tYCqWttVB2Y3djO6yOYpkyt6CnRHw74Dad4tLSqrOvs=",
   "js/update.js": "sha256-Qaus5k1V/UeonOnJPd8xING7fWGLq4AepHV+pfpXUXA=",
-  "js/version.js": "sha256-hSSFsArDcIiqLlewhHAnKLyDWNz8/IOKxEOHiVG3WkM=",
+  "js/version.js": "sha256-G2nuhmRntO2VSR9gp4qCS/t2JG9KWANDDtKG9h7av6w=",
   "js/voice.js": "sha256-UlGSuiHXByYXKeK3+HI4TxhSFHyPahaU3RnPwaXn3KM=",
-  "js/words.js": "sha256-jjDrQgUpr1OR32ijWEBT30SAW5+FwTx/z/oo4zM/now=",
+  "js/words.js": "sha256-8z6xyQW3IIULT2j+DZsUzfVRy/H5fHojsMx322Cu2Jw=",
   "manifest.json": "sha256-wrQMsZjRWnrM/ImLllAUIuZBsVpvybY/RTMZxisxofQ=",
   "style.css": "sha256-hiG1Lbd2YaTe3OEkW8Y/gAEwYNbQSles7eWVMrRsTv8="
 }; // address: checksum, so that a half-updated copy is never kept

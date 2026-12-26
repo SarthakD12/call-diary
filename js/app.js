@@ -46,6 +46,8 @@ export const app = {
     return { key: S.key, site: site || '', id: id || '', name, first: name.split(/\s+/)[0], live: [], numbers: [], momCalls: [], callAgainAt: '', stands: 'new', gone: true };
   },
   /** The message after a call, or (cold) the one for a family she could not reach. Nothing if a blank in it is not filled yet. */
+  /** The numbers that can be the wrong one: those still in use, and the one named in the call she is changing. */
+  mayBeWrong(g, c) { return g.numbers.filter((n) => !n.wrong || (!!c?.fixes && n.show === c.was?.number)); },
   messageFor(g, cold) {
     const m = data().messages.find((x) => x.site === g.site); if (!m) return '';
     if (!cold) return m.ready ? (g.madeByHerself ? m.herself : m.parents.replaceAll("your daughter's", W.yours(g))) : '';
@@ -190,7 +192,7 @@ function save(told) {
   if (timed && missing(c, t)) return draw();
   const key = keyOf(c.site, c.girlId), before = world().by.get(key), old = c.start && dayOf(c.start) < dayOf(t), at = old ? c.start : t; // left open on an earlier day: it keeps its own day and time
   const unsure = does === 'wrong' && !c.number && before, number = c.number || (asked ? told : '');
-  if (unsure && !asked && before.live.length > 0) return go('which'); // also with one number: nothing is guessed
+  if (unsure && !asked && app.mayBeWrong(before, c).length > 0) return go('which'); // also with one number: nothing is guessed
   const was = { result: c.result, number, whoCalled: c.whoCalled, at: stamp(at), savedOn: dayOf(t), date: timed ? c.date : '', clock: timed ? c.clock : '', remark: c.remark.trim() };
   if (c.fixes) return saveFix(c, was);
   // Written down as a saved call first; only then the open form goes.

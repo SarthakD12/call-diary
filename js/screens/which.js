@@ -8,7 +8,7 @@ export function show(app) {
   return [
     h('div.top', null, backButton(() => app.go('after'))),
     h('div', null, h('h1.t30', null, both(W.whichWrong)), about(app, g)),
-    g.live.map((n) => h('button.btn.line.number-choice', { onclick: () => app.saveWrong(n.show) }, n.show, n.note && h('span.en', null, n.note))),
+    app.mayBeWrong(g, c).map((n) => h('button.btn.line.number-choice', { onclick: () => app.saveWrong(n.show) }, n.show, n.note && h('span.en', null, n.note))),
     h('button.btn.small.line-dark', { onclick: () => app.saveWrong('') }, both(W.dontKnow))
   ];
 }

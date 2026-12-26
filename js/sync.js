@@ -113,7 +113,7 @@ async function sendItem(item) {
   if (r.code === 'NET' || r.code === 'SLOW' || r.code === 'SIGN_IN') { for (const { late, ...x } of waiting()) if (!late) store.keep('out.' + x.id, { ...x, late: true }); return r; } // the ones behind it wait too
   // A call she noted is never thrown away. A note about a call that is no longer in the tracker has nowhere to go.
   const misses = (item.misses || 0) + (r.code === 'NOT_FOUND' ? 1 : 0);
-  if (!['saveCall', 'correctCall'].includes(item.what) && (r.code === 'BAD_REQUEST' || misses > 3)) { store.del(key); return { ...r, dropped: true }; }
+  if (!['saveCall', 'correctCall'].includes(item.what) && (r.code === 'BAD_REQUEST' || (misses > 3 && item.what !== 'whatsappSent'))) { store.del(key); return { ...r, dropped: true }; }
   const still = store.get(key); if (still && (still.t !== item.t || still.n !== item.n)) return r; // she has changed it again meanwhile: the newer one stays
   store.keep(key, { ...item, late: true, misses, err: r.retry ? '' : r.code + (r.detail ? ': ' + r.detail : '') });
   return r;
@@ -137,9 +137,9 @@ function arrived(item, r) {
   const data = state.data, d = item.data;
   if (data) {
     const key = keyOf(d.site, d.girlId), girl = r.girl ? readGirl(r.girl) : null;
-    const call = item.what === 'saveCall', known = call && (r.alreadySaved === true || data.savedCalls.includes(d.callId)); // the lists have this call already: it counts once
+    const call = item.what === 'saveCall', saved = data.savedCalls || [], known = call && saved.includes(d.callId); // only when these lists have the call already: it counts once
     data.girls = data.girls.map((g) => girl && keyOf(g.site, g.id) === key ? girl : known ? g : withWaiting(g, item, data));
-    if (call && !data.savedCalls.includes(d.callId)) data.savedCalls = [...data.savedCalls, d.callId];
+    if (call && !known) data.savedCalls = [...saved, d.callId];
     if (r.progress) { data.progress = readProgress(r.progress); data.progressAt = now(); }
     keepLists();
   }
@@ -149,7 +149,7 @@ function arrived(item, r) {
 // Raise FORMAT when the kept lists change their shape: old copies are then left alone and asked for again.
 const FORMAT = 1;
 const keepLists = () => { if (!state.ended) store.put('lists', { ...state.data, format: FORMAT }); };
-export const keptLists = () => { const x = store.get('lists'); return x?.format === FORMAT ? x : null; };
+export const keptLists = () => { const x = store.get('lists'); return x?.format === FORMAT ? { ...x, savedCalls: Array.isArray(x.savedCalls) ? x.savedCalls : [] } : null; }; // lists kept by version 1 or 2 have no savedCalls
 
 /* ---------- The lists ---------- */
 let loading = null;

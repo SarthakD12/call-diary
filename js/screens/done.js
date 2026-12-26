@@ -12,6 +12,15 @@ export function show(app) {
   const words = { family: W.nextFamily, number: W.otherNumber, girl: W.nextGirl, home: W.goHome }[next.what], canSend = d.biodata && !!app.messageFor(g) && g.live.length > 0;
   const mustSend = canSend && !d.answered; // after "Share biodata", WhatsApp is the only way on until she has answered "Did you send?"
   const was = d.was, day = was?.at?.slice(0, 10), old = !!day && day < app.world.today;
+  // Nothing could be written on the phone and nothing reached the helper: no "Well done" yet. It goes on by itself once the call is safe.
+  if (waits && app.phoneFull && !d.risk) return h('div.well', null,
+    h('h1.t38', null, W.notSaved[0], h('div.t27', null, W.notSaved[1])),
+    h('div.t27.bold', { role: 'alert' }, W.keepOpen[0], h('br'), W.keepOpen[1]),
+    about(app, g, d.was?.number),
+    was && h('div.white-box.chose', null, h('div.t18', null, W.youChose.join(' / ')), h('b', null, said(app.data, was.result)), was.date && was.clock && h('div.t20', null, fullDate(was.date).join(' / '), h('br'), clock12(was.clock))),
+    amberBox(W.notSavedWhy),
+    h('div.space'),
+    h('button.btn.small.clear-line', { onclick: () => app.go('done', { done: { ...d, risk: true } }) }, both(W.goOnOpen)));
   return h('div.well', null, big(),
     h('h1.t38', null, app.goalOn && p.reached && !old ? W.wow : W.wellDone),
     about(app, g, d.was?.number),

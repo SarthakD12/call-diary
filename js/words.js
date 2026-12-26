@@ -137,6 +137,9 @@ export const W = {
   missing: { day: ['दिन चुनें', 'Pick a day'], time: ['समय चुनें', 'Pick a time'], past: ['समय निकल चुका है', 'Time has passed'] },
 
   // Well done
+  notSaved: ['अभी सेव नहीं हुआ', 'Not saved yet'], keepOpen: ['ऐप बंद न करें।', "Don't close the app."],
+  notSavedWhy: ['फ़ोन में जगह नहीं है और इंटरनेट से भी सेव नहीं हो पाया। यह कॉल अभी सिर्फ़ इस खुले ऐप में है। ऐप बंद हुआ तो यह कॉल मिट जाएगी। इंटरनेट आते ही यह अपने आप सेव होगी और यह पन्ना अपने आप बदल जाएगा।', 'The phone is full and the internet could not save it either. This call is only in this open app for now. If the app is closed, this call will be lost. It will save by itself when the internet is back, and this page will then change by itself.'],
+  goOnOpen: ['समझ गई, ऐप खुला रखूँगी। आगे बढ़ें', 'I understand, I will keep the app open. Go on'],
   wow: 'वाह मम्मी!', wellDone: 'बहुत बढ़िया, मम्मी!', flower: 'एक और फूल मिला / You earned a flower', noted: 'कॉल नोट हो गई / Call noted',
   youChose: ['आपने चुना', 'You chose'], saved: 'सेव हो गया / Saved', saving: 'सेव हो रहा है... / Saving...', safeHere: 'फ़ोन में सुरक्षित, बाद में सेव होगा / Safe on the phone, will be saved later',
   allWrong: (first, n, data) => [first + (n === 1 ? ' का नंबर गलत निकला।' : n === 2 ? ' के दोनों नंबर गलत निकले।' : ' के सभी नंबर गलत निकले।') + ` अब ये ${data?.sonHindi || data?.son || 'आपके बेटे'} की लिस्ट में जाएँगी। आपको और कुछ नहीं करना है।`,
