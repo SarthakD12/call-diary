@@ -204,3 +204,36 @@ test('verification: a late answer tapped before midnight keeps its day though a 
   assert.deepEqual(w.rows('App answers').map((r) => String(r['Date and time'])), [then, then]);
   assert.equal(String(w.rows('App events')[0]['Happened at']), then);
 });
+const owed2 = () => [0, 1, 2].flatMap((d) => [call('Did not pick', d), call('Did not pick', d, { dial: B, time: '10:01' })]);
+const off = ev('owner', 2, { act: 'withdraw', time: '12:00' });
+const back = (day) => ev('owner', day, { act: 'restore', time: '18:00' });
+test('put back: a repeated confirmation a day later does not move the reminder (both numbers)', () => {
+  const s = run([...owed2(), off, ev('sent', 3, { dial: A }), ev('sent', 3, { dial: B, time: '11:05' }), ev('sent', 4, { dial: A }), back(5)], two);
+  assert.equal(s.stage, 'waiting'); assert.equal(s.lastSentDay, addDays(D, 3)); assert.equal(dayIST(task(s, at(5)).due), addDays(D, 6));
+});
+test('put back: the same for one number', () => {
+  const s = run([call('Share biodata', 0), ev('owner', 0, { act: 'withdraw', time: '10:30' }), ev('sent', 1, { dial: A }), ev('sent', 2, { dial: A }), ev('owner', 3, { act: 'restore' })]);
+  assert.equal(s.stage, 'waiting'); assert.equal(s.lastSentDay, addDays(D, 1));
+});
+test('put back: one sent before "Remove", the other then marked not on WhatsApp: she moves on from that send', () => {
+  const s = run([...owed2(), ev('sent', 2, { dial: A }), off, ev('noWa', 3, { dial: B }), back(4)], two);
+  assert.equal(s.stage, 'waiting'); assert.equal(s.lastSentDay, addDays(D, 2)); assert.equal(s.sentDay, addDays(D, 2));
+});
+test('one sent, the other marked not on WhatsApp a day later: the reminder counts from the send', () => {
+  const s = run([...owed2(), ev('sent', 2, { dial: A }), ev('noWa', 3, { dial: B })], two);
+  assert.equal(s.stage, 'waiting'); assert.equal(s.lastSentDay, addDays(D, 2)); assert.equal(dayIST(s.since), addDays(D, 3));
+});
+test('put back: nothing sent and no number left on WhatsApp goes to "ask for a number"', () => {
+  const s = run([call('Share biodata', 0), ev('owner', 0, { act: 'withdraw', time: '10:30' }), ev('noWa', 1, { dial: A }), ev('owner', 3, { act: 'restore' })]);
+  assert.equal(s.stage, 'ask_number'); assert.equal(dayIST(s.since), addDays(D, 3));
+});
+test('a send held up on the way is not moved past a call made after it', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  save(w, 'G1', 'Share biodata', { phoneTime: w.stamp() }); w.tick(5000);
+  const tapped = w.stamp(); w.tick(20000);
+  save(w, 'G1', 'Call back later', { phoneTime: w.stamp(), laterBy: 'we', callBackDate: addDays(tapped.slice(0, 10), 2), callBackTime: '11:00' }); w.tick(5000); // noted before the send arrives
+  w.call('caller', 'event', { eventId: uid(), site: S, girlId: 'G1', event: { t: 'sent', dial: '+91' + num(1) }, secondsAgo: 0, when: tapped });
+  assert.equal(String(w.rows('App events').find((e) => e.Type === 'sent')['Happened at']), tapped);
+  w.context.__g = JSON.parse(JSON.stringify(load(w).girls[0])); const s = w.run('state_(__g)');
+  assert.equal(s.stage, 'will_we'); assert.deepEqual([...s.flags], []);
+});

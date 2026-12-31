@@ -42,10 +42,18 @@ function noRoute(s, at) {
   if (s.numbers.some((n) => n.wrong)) return needs(s, 'wrong_and_no_whatsapp', at); // one wrong, the rest without WhatsApp
   enter(s, 'ask_number', at); s.base = 'ask';
 }
+/** Confirms a number. Only the first confirmation of a send is dated: a repeat changes nothing. */
+const confirm = (n, at) => { if (!n.sent) { n.sent = true; n.sentAt = at; } };
+/** When the send went: its first confirmation, or with both numbers to do, the last one's first. 0 if none. */
+function went(s) {
+  const times = s.numbers.filter((n) => n.sent).map((n) => n.sentAt);
+  if (s.sendTo === 'one' && s.otherAt) times.push(s.otherAt);
+  return times.length ? (s.sendTo === 'one' ? Math.min(...times) : Math.max(...times)) : 0;
+}
 const markSent = (s, at) => { s.sentDay = s.sentDay || dayIST(at); s.lastSentDay = dayIST(at); s.remindedDay = ''; };
 /** The biodata has gone: what the family said before it now counts. */
-function delivered(s, at) {
-  markSent(s, at);
+function delivered(s, at, on = at) {
+  markSent(s, on);
   const p = s.pending; s.pending = null; s.later = 0; s.rounds = 0;
   if (p?.kind === 'interested') return enter(s, 'interested', at);
   if (p?.kind === 'deciding') { enter(s, 'deciding', at); s.base = 'decide'; s.due = atIST(p.date, p.clock) || at; s.follow = 0; return; }
@@ -53,12 +61,12 @@ function delivered(s, at) {
 }
 /** While the biodata is due: is it done, or impossible? */
 function settleSend(s, at) {
-  const can = writable(s), done = s.numbers.filter((n) => n.sent);
-  if (done.length && (s.sendTo === 'one' || can.every((n) => n.sent))) return delivered(s, at);
-  if (!can.length) return done.length ? delivered(s, at) : noRoute(s, at);
+  const can = writable(s), on = went(s);
+  if (on && (s.sendTo === 'one' || can.every((n) => n.sent))) return delivered(s, at, on);
+  if (!can.length) return on ? delivered(s, at, on) : noRoute(s, at);
 }
 function toSend(s, mode, at) {
-  s.numbers.forEach((n) => { n.sent = false; });
+  s.numbers.forEach((n) => { n.sent = false; }); s.otherAt = 0;
   enter(s, 'send', at); s.sendTo = mode; settleSend(s, at);
 }
 
@@ -155,10 +163,9 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
     else if (e.t === 'sent') {
       s.anySent = true;
       const n = find(s, e.dial);
-      if (n || !e.dial || s.sendTo === 'one') s.lastSendAt = e.at; // when the send that counts went
-      if (n) n.sent = true;
-      else if (!e.dial) s.numbers.forEach((x) => { if (!x.wrong && !x.noWa) x.sent = true; }); // version 7 did not say which
-      else flag(s, 'sent_elsewhere'); // to a number that is no longer hers in the tracker; it confirms no other
+      if (n) confirm(n, e.at);
+      else if (!e.dial) s.numbers.forEach((x) => { if (!x.wrong && !x.noWa) confirm(x, e.at); }); // version 7 did not say which
+      else { flag(s, 'sent_elsewhere'); s.otherAt ||= e.at; } // to a number that is no longer hers in the tracker; it confirms no other
       if (s.stage === 'send') { if (!n && e.dial && s.sendTo === 'one') delivered(s, e.at); else settleSend(s, e.at); }
       else if (FINAL.includes(s.stage) || s.stage === 'needs') s.sentDay = s.sentDay || dayIST(e.at);
       else if (!s.sentDay && (s.stage === 'will_we' || s.stage === 'will_they')) { markSent(s, e.at); s.base = 'decide'; s.follow = 0; s.later = 0; s.rounds = 0; } // changed to "call back" later: that day stays
@@ -177,19 +184,18 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
 /** What the owner decides. */
 function owner(s, e) {
   if (e.act === 'withdraw') {
-    if (s.stage !== 'withdrawn') s.before = { stage: s.stage, base: s.base, since: s.since, due: s.due, dial: s.dial, tried: s.tried, flags: s.flags, pending: s.pending, reason: s.reason, sentDay: s.sentDay, lastSendAt: s.lastSendAt };
+    if (s.stage !== 'withdrawn') s.before = { stage: s.stage, base: s.base, since: s.since, due: s.due, dial: s.dial, tried: s.tried, flags: s.flags, pending: s.pending, reason: s.reason, sentDay: s.sentDay };
     s.pending = null; s.flags = []; return enter(s, 'withdrawn', e.at);
   }
   if (e.act === 'restore') { // put back where she was; a send made meanwhile still counts
     if (s.stage !== 'withdrawn' || !s.before) return;
-    const { sentDay, lastSendAt, ...was } = s.before; Object.assign(s, was); s.before = null;
-    if (s.lastSendAt !== lastSendAt && s.stage === 'send') { // confirmed meanwhile; the reminder counts from the day it went
-      if (s.sendTo === 'one') delivered(s, s.lastSendAt); else { s.sentDay = sentDay; settleSend(s, s.lastSendAt); } // one confirmation of two does not finish the other
-    }
+    const { sentDay, ...was } = s.before; Object.assign(s, was); s.before = null;
+    // A send confirmed, or a number marked, before or meanwhile may finish the send now. The reminder counts from the day it went.
+    if (s.stage === 'send') { s.sentDay = sentDay; settleSend(s, went(s) || e.at); }
     return;
   }
   if (e.act === 'clear') { s.flags = []; return; }
-  if (e.act === 'sent') { s.numbers.forEach((n) => { if (!n.wrong && !n.noWa) n.sent = true; }); s.flags = []; if (s.stage === 'send') delivered(s, e.at); return; }
+  if (e.act === 'sent') { s.numbers.forEach((n) => { if (!n.wrong && !n.noWa) confirm(n, e.at); }); s.flags = []; if (s.stage === 'send') delivered(s, e.at); return; }
   if (e.act !== 'resolve') return;
   s.flags = []; s.reason = ''; s.rounds = s.later = s.askRounds = s.askLater = s.follow = 0; s.noDays = []; s.remindedDay = '';
   if (!callable(s).length) return; // every number is wrong: only a new one in the tracker opens her again
