@@ -16,9 +16,9 @@ export function apply(history, item, g) {
   if (item.what === 'saveCall') return mine && !history.some((e) => e.t === 'call' && e.id === d.callId) ? [...history, callEvent(d.callId, at)] : history;
   if (item.what === 'correctCall') {
     if (!mine) return history;
-    return [...history.map((e) => e.t === 'call' && e.id === d.callId ? { ...callEvent(e.id, e.at), who: e.who } : e), { t: 'changed', callId: d.callId, at }];
+    return [...history.map((e) => e.t === 'call' && e.id === d.callId ? { ...callEvent(e.id, e.at), who: e.who } : e), { t: 'changed', callId: d.callId, at, was: d.was?.result || '' }];
   }
-  if (item.what === 'event') return mine && ['number', 'noWa', 'sent', 'reminder', 'owner'].includes(d.event.t) ? [...history, { ...d.event, at }] : history;
+  if (item.what === 'event') return mine && ['number', 'noWa', 'sent', 'reminder', 'owner', 'release'].includes(d.event.t) ? [...history, { ...d.event, at }] : history;
   if (item.what === 'messageSent') return history.some((e) => e.id === d.callId) ? [...history, { t: 'sent', dial: '', at }] : history; // left over from version 7
   if (item.what === 'whatsappSent') return mine ? [...history, { t: 'sent', dial: '', at }] : history;
   if (item.what === 'answerNo') return d.girls.some((x) => x.site === g.site && x.girlId === g.id) ? [...history, { t: 'noCall', at }] : history;
@@ -29,8 +29,8 @@ const APP_LINE = /^(Call \d+: )?\d\d-\d\d \d+:\d\d [AP]M: /; // a line in Mom ca
 /** What somebody typed there by hand. */
 export const typed = (g) => g.momCalls.flatMap((x) => x.split('\n')).filter((x) => x.trim() && !APP_LINE.test(x));
 // Some sites have no requests, only "Active, verified": not a girl who has yet to reply. They come after those who accepted.
-export const noRequests = (s) => /^(active|inactive|verified|unverified|not verified|online)(\W+(active|inactive|verified|unverified|not verified|online))*\W*$/i.test(s.trim());
-const statusRank = (s) => /accepted our|she accepted/i.test(s) ? 0 : /we accepted|she sent/i.test(s) ? 1 : noRequests(s) ? 2 : /no reply|we sent/i.test(s) ? 3 : 4;
+export const noRequests = (s = '') => /^(active|inactive|verified|unverified|not verified|online)(\W+(active|inactive|verified|unverified|not verified|online))*\W*$/i.test(s.trim());
+const statusRank = (s = '') => /accepted our|she accepted/i.test(s) ? 0 : /we accepted|she sent/i.test(s) ? 1 : noRequests(s) ? 2 : /no reply|we sent/i.test(s) ? 3 : 4;
 
 export function facts(g, t, data) {
   const state = reduce(g.numbers, g.history, kindOf(data)), todo = task(state, t), name = g.name || g.id;
@@ -55,7 +55,7 @@ function goalToday(data, waiting, t) {
 }
 
 /** Self-made never shows, whatever the helper sends. */
-const allowed = (g) => !g.madeByHerself && held({ madeBy: g.madeBy || 'Parents', hasNumber: true, siteOn: true, diary: true, released: true }) === '';
+const allowed = (g) => !g.madeByHerself && held({ madeBy: g.madeBy, hasNumber: true, siteOn: true, diary: true, released: true }) === '';
 
 /** Everything the screens need to know, worked out from the last lists and what still waits here. */
 export function look(data, waiting, openCalls, t) {
@@ -103,12 +103,12 @@ export function readNumber(text) {
 
 /** What happened since the start of yesterday, for the owner. */
 export function since(world) {
-  const from = dayOf(world.t - DAY), out = { called: [], sent: [], interested: [], closed: [] };
+  const from = dayOf(world.t - DAY), out = { called: [], sent: [], interested: [], needs: [], closed: [] };
   for (const g of world.all) {
     if (g.history.some((e) => e.t === 'call' && dayOf(e.at) >= from)) out.called.push(g);
     if (g.history.some((e) => e.t === 'sent' && dayOf(e.at) >= from)) out.sent.push(g);
     if (g.stage === 'interested' && dayOf(g.state.since) >= from) out.interested.push(g);
-    else if (g.todo.type === '' && g.state.since && dayOf(g.state.since) >= from) out.closed.push(g);
+    else if (g.todo.type === '' && g.state.since && dayOf(g.state.since) >= from) (g.stage === 'needs' ? out.needs : out.closed).push(g);
   }
   return out;
 }

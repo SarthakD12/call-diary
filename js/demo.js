@@ -50,7 +50,7 @@ const sheet = () => store.get('sheet') || beginning(Date.now(), params.get('star
 function answer(action, req) {
   const real = Date.now(), db = sheet(), t = real + db.ahead;
   if (db.progressDay !== dayOf(t)) { Object.assign(db.progress, { callsToday: 0, callsInTime: 0, wonToday: false }); db.progressDay = dayOf(t); }
-  const out = { ok: true, api: 1, minApp: 1, serverTime: stamp(t) };
+  const out = { ok: true, api: 1, minApp: 1, serverTime: stamp(t), ahead: db.ahead };
   const change = (what, d, when = t) => { db.girls = db.girls.map((g) => ({ ...g, history: apply(g.history, { what, at: when, data: d }, g) })); };
   const ago = (s) => t - (s > 0 ? s * 1000 : 0);
   if (action === 'load') {
@@ -64,13 +64,19 @@ function answer(action, req) {
     if (clockOf(t) <= p.goalTime) p.callsInTime++;
     if (!p.wonToday && p.callsInTime >= p.goal && clockOf(t) <= p.goalTime) { p.wonToday = out.wonNow = true; p.daysInARow++; p.wonThisMonth += p.reward; }
     out.progress = db.progress;
-  } else if (action === 'correctCall') change('correctCall', req);
+  } else if (action === 'check') out.eligible = db.girls.some((g) => g.site === req.site && g.id === req.girlId);
+  else if (action === 'correctCall') change('correctCall', req);
   else if (action === 'answerNo') change('answerNo', { girls: req.girls });
   else if (action === 'event' && !db.seen[req.eventId]) {
     db.seen[req.eventId] = true;
     if (req.event.t === 'report') db.reports.push(req.event.remark);
     else if (req.event.t === 'reward') db.reward = req.event.act === 'On';
-    else if (req.event.t === 'release') db.held = db.held.filter((x) => x.id !== req.girlId);
+    else if (req.event.t === 'release') { db.held = db.held.filter((x) => x.id !== req.girlId); change('event', req); }
+    else if (req.event.t === 'owner' && db.held.some((x) => x.id === req.girlId && x.site === req.site)) {
+      for (const x of db.held) if (x.id === req.girlId && x.site === req.site) {
+        if (req.event.act === 'withdraw') Object.assign(x, { before: x.why, why: 'withdrawn' }); else if (req.event.act === 'restore') x.why = x.before || x.why;
+      }
+    }
     else change('event', req, ago(req.secondsAgo));
   }
   store.keep('sheet', db);

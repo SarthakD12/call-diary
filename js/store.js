@@ -53,7 +53,7 @@ export const waitingOfAll = () => keys(ROOT).filter((k) => k.includes('.out.')).
 /** Another person signs in: the profiles seen by the first one go. Their unsent calls stay and wait for them. */
 export function clearOthers() { for (const k of keys(ROOT)) if (!k.startsWith(mine('')) && /\.(lists|place|answers)$/.test(k)) erase(k); }
 /** Signing out: everything of this person goes, and all profiles. */
-export function clearAll() { for (const k of keys(ROOT)) if (k.startsWith(mine('')) || !/\.(out|call)\./.test(k)) erase(k); }
+export function clearAll() { for (const k of keys(ROOT)) if ((k.startsWith(mine('')) && !parse(read(k), {})?.parked) || !/\.(out|call)\./.test(k)) erase(k); }
 
 /** Things kept for another tracker address: the profiles go, unsent calls stay in case that address comes back. Gives how many calls. */
 export function otherTrackers() {

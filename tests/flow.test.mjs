@@ -148,7 +148,8 @@ test('owner: withdraw from anywhere, resolve from needs, confirm a send', () => 
   assert.equal(run([call('Share biodata', 0), own('withdraw')]).stage, 'withdrawn');
   const needy = [...asking, call('No number given', 1)];
   assert.equal(run([...needy, own('resolve', { to: 'new' })]).stage, 'new');
-  assert.equal(run([...needy, own('resolve', { to: 'send' })]).stage, 'send');
+  assert.equal(run([...needy, own('resolve', { to: 'send' })]).stage, 'ask_number'); // that number is never offered again
+  assert.equal(run([call('Share biodata', 0), call('No number given', 1, { who: 'we' }), own('resolve', { to: 'send' })]).stage, 'send');
   const f = run([...needy, own('resolve', { to: 'followup', date: addDays(D, 6) })]); assert.equal(f.stage, 'deciding'); assert.equal(dayIST(f.due), addDays(D, 6));
   assert.equal(run([call('Share biodata', 0), own('sent')]).stage, 'waiting');
   assert.deepEqual(run([call('Not interested', 0), call('Interested', 1, { who: 'they' }), own('clear')]).flags, []);
@@ -226,4 +227,50 @@ test('a number that arrives late does not reopen a closed profile', () => {
 test('after the biodata, "they will call" is still asked about', () => {
   const s = run([call('Share biodata', 0), { t: 'sent', dial: A, at: at(0, '10:05') }, call('Call back later', 1, { laterBy: 'they', date: '2027-01-05', clock: '17:00' })]);
   assert.equal(s.stage, 'will_they');
+});
+
+/* ---------- From the five QA passes ---------- */
+const own = (act, more = {}) => ({ t: 'owner', act, at: at(5), ...more });
+const typedNum = (dial, day, time) => ({ t: 'number', dial, show: 'typed', at: at(day, time) });
+test('QA: a number marked no-WhatsApp is not offered again when retyped', () => {
+  const s = run([call('Share biodata', 0), noWa(0), call('Gave WhatsApp number', 1), typedNum(A, 1, '10:01')]);
+  assert.equal(s.numbers[0].noWa, true); assert.notEqual(s.stage, 'send');
+  const t = run([call('Share biodata', 0), noWa(0, A), typedNum(A, 0, '11:30')], two); assert.equal(t.numbers[0].noWa, true); assert.equal(t.stage, 'send');
+});
+test('QA: typed numbers without WhatsApp count as tries and end with the owner', () => {
+  const h = [call('Share biodata', 0), noWa(0)];
+  for (const d of [1, 2, 3]) h.push(call('Gave WhatsApp number', d), typedNum('+91000000001' + d, d, '10:01'), noWa(d, '+91000000001' + d, '10:30'));
+  assert.equal(run(h.slice(0, -3)).stage, 'ask_number');
+  const s = run(h); assert.equal(s.stage, 'needs'); assert.equal(s.reason, 'no_whatsapp_number');
+});
+test('QA: an answer changed to "call back" after the biodata keeps the chosen day', () => {
+  for (const [laterBy, stage] of [['they', 'will_they'], ['we', 'will_we']]) {
+    const s = run([call('Call back later', 0, { laterBy, date: addDays(D, 4), clock: '17:00' }), sent(0)]);
+    assert.equal(s.stage, stage); assert.equal(dayIST(s.due), addDays(D, 4)); assert.equal(s.sentDay, D);
+  }
+});
+test('QA: after the biodata, "I will call" is a call of hers', () => {
+  const s = run([call('Share biodata', 0), sent(0), call('Call back later', 1, { laterBy: 'we', date: addDays(D, 4), clock: '17:00' })]);
+  assert.equal(s.stage, 'will_we');
+});
+test('QA: one number wrong and the other without WhatsApp goes to the owner, in either order', () => {
+  const s = run([call('Wrong number', 0), noWa(0, B)], two);
+  assert.equal(s.stage, 'needs'); assert.equal(s.reason, 'wrong_and_no_whatsapp');
+});
+test('QA: the other number wrong after one was not picked: the round is over', () => {
+  const s = run([call('Did not pick', 0), call('Wrong number', 0, { dial: B, time: '10:05' })], two);
+  assert.equal(s.stage, 'retry'); assert.equal(s.dial, ''); assert.equal(s.rounds, 1);
+});
+test('QA: the owner cannot bring back a wrong or no-WhatsApp number', () => {
+  const s = run([call('Wrong number', 0), own('resolve', { to: 'new' })]); assert.equal(s.stage, 'wrong_number');
+  assert.equal(run([call('Wrong number', 0), own('resolve', { to: 'send' })]).stage, 'wrong_number');
+  const t = run([call('Share biodata', 0), noWa(0), call('No number given', 1), own('resolve', { to: 'send' })]);
+  assert.equal(t.numbers[0].noWa, true); assert.notEqual(t.stage, 'send');
+});
+test('QA: a removed profile can be put back where she was', () => {
+  const s = run([call('Share biodata', 0), own('withdraw'), own('restore', { at: at(6) })]); assert.equal(s.stage, 'send');
+  const t = run([call('Share biodata', 0), own('withdraw'), sent(5, A, '11:00'), own('restore', { at: at(6) })]); assert.equal(t.stage, 'waiting');
+});
+test('QA: "Not by parents" is not read as parents', () => {
+  assert.equal(held({ madeBy: 'Not by parents', hasNumber: true, siteOn: true, diary: true, released: true }), 'maker_unknown');
 });

@@ -3,7 +3,7 @@ import { h, icon, both, slash, above, beside } from '../dom.js';
 import { W, partOfDay, fullDate } from '../words.js';
 import { clock12, clockOf, minutes } from '../time.js';
 import { clockButton } from '../phone.js';
-import { about } from './shared.js';
+import { about, amberBox } from './shared.js';
 
 export function show(app) {
   const c = app.call, g = app.girl(), w = app.world;
@@ -12,6 +12,7 @@ export function show(app) {
   const button = (pic, words, on, shut, pick) => h('button.choice.when', { class: shut ? 'shut' : on ? 'on' : '', disabled: shut, 'aria-pressed': String(on && !shut), onclick: () => app.change(pick) }, above(pic, 30), both(words));
   return [
     h('div', null, h('h1.t28', null, slash(c.result === 'They are deciding' ? W.askAgainWhen : W.when)), about(app, g, c.number)),
+    c.result === 'Call back later' && !c.fixes && g.state.base === 'first' && g.state.later === 2 && amberBox(W.thirdLaterSoon),
     needWho && [h('h2', null, slash(W.who)), h('div.choices', null, button('call', W.iWill, c.laterBy === 'we', false, { laterBy: 'we' }), button('came', W.theyWill, c.laterBy === 'they', false, { laterBy: 'they' }))],
     h('h2', null, slash(W.whichDay)),
     h('div.choices', null, app.days().map((d) => button(d.sunday ? 'sunday' : 'day' + d.n, W.day(d), d.date === c.date, d.n === 0 && nowMin >= 1439, { date: d.date }))),

@@ -12,7 +12,7 @@ export function show(app) {
     h('div.top', null, backButton(() => app.go('girl'))),
     h('h1.t28', null, both(W.reminder(g))), about(app, g, opened?.show),
     text && h('div.message', null, text),
-    g.live.filter((n) => !n.noWa).map((n) => h('a.btn.big.green.send', { href: chatLink(n, text), rel: 'noreferrer', onclick: () => app.openChat(g, n) }, beside(icon('chat', 30), [both(W.openChat), h('span.en', null, n.show)]))),
+    g.live.filter((n) => !n.noWa).map((n) => h('a.btn.big.green.send', { href: chatLink(n, text), rel: 'noreferrer', onclick: (e) => app.reach(e, g, () => app.openChat(g, n)) }, beside(icon('chat', 30), [both(W.openChat), h('span.en', null, n.show)]))),
     opened && [h('h2.center', null, both(W.didSend)), answerButton('yes', '✓', W.yesSent, () => app.reminded(g), 'yes'), answerButton('no', '✕', W.notReminded, app.home, 'no')]
   ];
 }

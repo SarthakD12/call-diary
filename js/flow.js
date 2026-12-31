@@ -11,7 +11,7 @@ export const FINAL = ['interested', 'they_no', 'we_no', 'wrong_number', 'no_repl
 /** Stored result names and what they mean. A renamed or new name in "Call results" is mapped by the caller (kindOf). */
 export const KINDS = { 'Share biodata': 'bio', 'Call back later': 'later', 'Did not pick': 'nopick', 'Not interested': 'no', 'Not good profile': 'notgood', 'Wrong number': 'wrong',
   'They are deciding': 'deciding', 'Interested': 'interested', 'Gave WhatsApp number': 'gotnumber', 'No number given': 'nonumber' };
-const ORDER = { call: 0, number: 1, noWa: 2, sent: 3, reminder: 4, noCall: 5, changed: 6, owner: 7 };
+const ORDER = { call: 0, number: 1, noWa: 2, sent: 3, reminder: 4, noCall: 5, changed: 6, release: 7, owner: 8 };
 
 /** Why a profile may not be shown to Mum; '' if she may. Used on every read by the helper and again by the app. */
 export function held(p) {
@@ -23,7 +23,7 @@ export function held(p) {
   if (!p.diary) return 'not_listed';
   if (!p.released) return 'not_released';
   // Only words that say somebody else made it let it through; anything else waits for the owner.
-  if (/\b(unknown|not (given|shown|known))\b/i.test(maker) || !/\b(parents?|father|mother|guardian|brother|sister|siblings?|relatives?|family|uncle|aunt|cousin|friend)\b/i.test(maker)) return 'maker_unknown';
+  if (/\b(unknown|not (given|shown|known|by|made|created))\b/i.test(maker) || !/\b(parents?|father|mother|guardian|brother|sister|siblings?|relatives?|family|uncle|aunt|cousin|friend)\b/i.test(maker)) return 'maker_unknown';
   if (p.duplicate) return 'duplicate';
   return '';
 }
@@ -42,9 +42,10 @@ function noRoute(s, at) {
   if (s.numbers.some((n) => n.wrong)) return needs(s, 'wrong_and_no_whatsapp', at); // one wrong, the rest without WhatsApp
   enter(s, 'ask_number', at); s.base = 'ask';
 }
+const markSent = (s, at) => { s.sentDay = s.sentDay || dayIST(at); s.lastSentDay = dayIST(at); s.remindedDay = ''; };
 /** The biodata has gone: what the family said before it now counts. */
 function delivered(s, at) {
-  s.sentDay = s.sentDay || dayIST(at); s.lastSentDay = dayIST(at); s.remindedDay = '';
+  markSent(s, at);
   const p = s.pending; s.pending = null; s.later = 0; s.rounds = 0;
   if (p?.kind === 'interested') return enter(s, 'interested', at);
   if (p?.kind === 'deciding') { enter(s, 'deciding', at); s.base = 'decide'; s.due = atIST(p.date, p.clock) || at; s.follow = 0; return; }
@@ -68,7 +69,9 @@ function wrong(s, c) {
   if (!callable(s).length) { s.pending = null; return enter(s, 'wrong_number', c.at); }
   if (s.stage === 'send') { if (n.sent) flag(s, 'wrong_after_send'); return settleSend(s, c.at); }
   if (!writable(s).length && !s.sentDay) return needs(s, 'wrong_and_no_whatsapp', c.at);
-  s.dial = callable(s).find((x) => !s.tried.includes(x.dial))?.dial || callable(s)[0].dial; s.due = c.at; // call the other one now
+  const rest = callable(s).find((x) => !s.tried.includes(x.dial));
+  if (!rest && s.tried.length) return roundOver(s, c); // the others were tried already in this round
+  s.dial = (rest || callable(s)[0]).dial; s.due = c.at; // call the other one now
 }
 
 function unpicked(s, c) {
@@ -76,7 +79,11 @@ function unpicked(s, c) {
   if (!s.tried.includes(c.dial)) s.tried.push(c.dial);
   const rest = callable(s).filter((n) => !s.tried.includes(n.dial));
   if (rest.length) { s.dial = rest[0].dial; s.due = c.at; return; } // the round is not over
+  roundOver(s, c);
+}
+function roundOver(s, c) {
   const at = c.at;
+  s.dial = '';
   if (s.base === 'after') { if (dayIST(at) >= callDay(s)) enter(s, 'no_reply', at); else s.tried = []; return; }
   if (s.base === 'ask') { if (++s.askRounds >= LIMIT) return needs(s, 'no_whatsapp_number', at); enter(s, 'ask_number', at); s.due = nextDay(at); return; }
   if (s.base === 'decide') { if (++s.follow >= LIMIT) return needs(s, 'no_answer_follow_up', at); enter(s, 'deciding', at); s.due = nextDay(at); return; }
@@ -88,7 +95,7 @@ function callLater(s, c) {
   const when = c.date ? atIST(c.date, c.clock) : nextDay(c.at), will = c.laterBy === 'they' ? 'will_they' : 'will_we';
   s.rounds = 0;
   if (s.base === 'decide' || s.base === 'after') { // after the biodata: a follow-up, still asked about if it is they who will call
-    enter(s, c.laterBy === 'they' ? 'will_they' : 'deciding', c.at); s.base = 'decide'; s.due = when; s.follow = 0; s.noDays = []; return;
+    enter(s, c.laterBy === 'they' ? 'will_they' : c.laterBy === 'we' && s.stage !== 'deciding' ? 'will_we' : 'deciding', c.at); s.base = 'decide'; s.due = when; s.follow = 0; s.noDays = []; return;
   }
   if (s.base === 'ask') { if (++s.askLater >= LIMIT) return needs(s, 'call_later_for_number', c.at); }
   else if (++s.later >= LIMIT) return toSend(s, 'both', c.at);
@@ -135,9 +142,15 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
     if (e.t === 'call') call(s, e, kindOf(e.result) || 'unknown');
     else if (e.t === 'number') {
       if (!find(s, e.dial)) s.numbers.push({ dial: e.dial, whatsapp: e.dial.slice(1), show: e.show, note: '', abroad: !e.dial.startsWith('+91'), added: true, wrong: false, noWa: false, sent: false });
-      else Object.assign(find(s, e.dial), { noWa: false });
+      // a number already known as wrong or without WhatsApp keeps that mark, however often it is typed
       if (!FINAL.includes(s.stage) && (s.stage === 'ask_number' || s.base === 'ask' || (s.stage === 'needs' && /whatsapp/.test(s.reason)))) { s.base = 'first'; toSend(s, 'one', e.at); }
-    } else if (e.t === 'noWa') { const n = find(s, e.dial); if (n) n.noWa = true; if (s.stage === 'send') settleSend(s, e.at); }
+    } else if (e.t === 'noWa') {
+      const n = find(s, e.dial); if (n) n.noWa = true;
+      if (s.stage === 'send') {
+        settleSend(s, e.at);
+        if (s.stage === 'ask_number' && n?.added && ++s.askRounds >= LIMIT) needs(s, 'no_whatsapp_number', e.at); // a new number that did not work is a try
+      } else if (!FINAL.includes(s.stage) && s.stage !== 'needs' && !s.sentDay && !writable(s).length && s.numbers.some((x) => x.wrong) && callable(s).length) needs(s, 'wrong_and_no_whatsapp', e.at);
+    }
     else if (e.t === 'sent') {
       s.anySent = true;
       const n = find(s, e.dial);
@@ -146,6 +159,7 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
       else flag(s, 'sent_elsewhere'); // to a number that is no longer hers in the tracker; it confirms no other
       if (s.stage === 'send') { if (!n && e.dial && s.sendTo === 'one') delivered(s, e.at); else settleSend(s, e.at); }
       else if (FINAL.includes(s.stage) || s.stage === 'needs') s.sentDay = s.sentDay || dayIST(e.at);
+      else if (!s.sentDay && (s.stage === 'will_we' || s.stage === 'will_they')) { markSent(s, e.at); s.base = 'decide'; s.follow = 0; s.later = 0; s.rounds = 0; } // changed to "call back" later: that day stays
       else if (!s.sentDay) delivered(s, e.at); // it really went, whatever was corrected later
     } else if (e.t === 'reminder') { if (s.stage === 'waiting' && !s.remindedDay) s.remindedDay = dayIST(e.at); }
     else if (e.t === 'noCall') {
@@ -160,12 +174,22 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
 
 /** What the owner decides. */
 function owner(s, e) {
-  if (e.act === 'withdraw') { s.pending = null; s.flags = []; return enter(s, 'withdrawn', e.at); }
+  if (e.act === 'withdraw') {
+    if (s.stage !== 'withdrawn') s.before = { stage: s.stage, base: s.base, since: s.since, due: s.due, dial: s.dial, tried: s.tried, flags: s.flags, pending: s.pending, reason: s.reason, sentDay: s.sentDay };
+    s.pending = null; s.flags = []; return enter(s, 'withdrawn', e.at);
+  }
+  if (e.act === 'restore') { // put back where she was; a send made meanwhile still counts
+    if (s.stage !== 'withdrawn' || !s.before) return;
+    const { sentDay, ...was } = s.before; Object.assign(s, was); s.before = null;
+    if (s.sentDay !== sentDay && s.stage === 'send') delivered(s, e.at);
+    return;
+  }
   if (e.act === 'clear') { s.flags = []; return; }
   if (e.act === 'sent') { s.numbers.forEach((n) => { if (!n.wrong && !n.noWa) n.sent = true; }); s.flags = []; if (s.stage === 'send') delivered(s, e.at); return; }
   if (e.act !== 'resolve') return;
   s.flags = []; s.reason = ''; s.rounds = s.later = s.askRounds = s.askLater = s.follow = 0; s.noDays = []; s.remindedDay = '';
-  if (e.to === 'send') { s.numbers.forEach((n) => { n.noWa = false; }); return toSend(s, 'one', e.at); }
+  if (!callable(s).length) return; // every number is wrong: only a new one in the tracker opens her again
+  if (e.to === 'send') return toSend(s, 'one', e.at);
   if (e.to === 'followup') { enter(s, 'deciding', e.at); s.base = 'decide'; s.due = e.date ? atIST(e.date) : e.at; return; }
   s.pending = null; s.base = 'first'; enter(s, 'new', e.at);
 }

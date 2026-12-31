@@ -20,9 +20,10 @@ export function show(app) {
     h('button.btn.small.clear-line', { onclick: () => app.go('done', { done: { ...d, risk: true } }) }, both(W.goOnOpen)));
   return h('div.well', null, big(),
     h('h1.t38', null, app.goalOn && p.reached && !old ? W.wow : W.wellDone),
-    about(app, g, d.was?.number),
+    about(app, g, d.sentTo || d.was?.number),
     h('div.t22.plain', null, app.goalOn && !old ? W.flower : W.noted),
-    chose(),
+    !(d.sentTo && was?.result === 'Gave WhatsApp number') && chose(), // after a new number the number it went to, above, is the news
+    d.toldSon && amberBox(W.toldSon),
     d.allWrong && amberBox(W.allWrong(g.first, g.numbers.length, app.data), 't22'),
     app.goalOn && safely('goal', () => app.goal.box(p)),
     h('div.t19.bold', { role: 'status' }, !waits ? [mark('✓'), W.saved] : app.phoneFull ? W.saving : app.trouble || waits.err ? W.safeHere : W.saving),

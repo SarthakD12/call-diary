@@ -18,7 +18,7 @@ export function show(app) {
     write: (text) => { if (app.S.call !== c.callId) return; app.change({ remark: text }, true); const now = document.getElementById('remark'); if (now) { now.value = text; now.scrollIntoView({ block: 'nearest' }); } } };
   const mic = !app.voiceOn ? null : app.voice ? safely('voice', () => app.voice.show(form), h('div.say', null, W.noVoice)) : h('div.say', null, W.noVoice);
   const hearing = !!app.voice?.listening(); box.readOnly = hearing;
-  const results = app.answers(c, g), ready = !!c.result && !hearing, known = results.some((r) => r.result === c.result) || !c.result ? results : [...results, app.resultOf(c.result)];
+  const results = app.answers(c, g), ready = !!c.result && !hearing && (!c.lock || results.some((r) => r.result === c.result)), known = c.lock || results.some((r) => r.result === c.result) || !c.result ? results : [...results, app.resultOf(c.result)];
   const day = c.start ? dayOf(c.start) : app.world.today, old = !c.fixes && day < app.world.today; // left open on an earlier day
   const timed = app.resultOf(c.result).does === 'later', keypad = c.result === 'Gave WhatsApp number' && !c.fixes;
   const go = h('button.btn.big', { class: ready ? 'green' : 'off', disabled: !ready, onclick: () => timed ? app.go('later') : keypad ? app.go('number', { pad: '', padCall: c.callId }) : app.save() }, hearing ? slash(W.finishSpeaking) : !c.result ? slash(W.pickOne) : timed ? W.nextTime : keypad ? slash(W.typeNumber) : slash(W.save));

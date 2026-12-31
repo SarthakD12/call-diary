@@ -22,7 +22,7 @@ export const useDemo = (answer) => { demo = answer; };
 
 /** Asks the helper. Always gives an answer: { ok, code, retry, ... }; code NET means it could not be reached, SLOW that no answer came in time. */
 export async function ask(action, data = {}, wait = patience.save) {
-  if (store.DEMO) { const r = demo ? await demo(action, data) : { ok: false, code: 'SETUP_NEEDED' }; if (r.ok) ahead = msOf(r.serverTime) - Date.now(); return r; }
+  if (store.DEMO) { const r = demo ? await demo(action, data) : { ok: false, code: 'SETUP_NEEDED' }; if (r.ok) ahead = r.ahead ?? msOf(r.serverTime) - Date.now(); return r; } // the exact difference: a rounded one would step the clock back
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), wait), body = JSON.stringify({ action, app: API, session, ...data });
   try {
     const res = await fetch(address(), { method: 'POST', credentials: 'omit', redirect: 'follow', cache: 'no-store', referrerPolicy: 'no-referrer', signal: stop.signal,

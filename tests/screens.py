@@ -7,10 +7,14 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{srv.server_port}/?demo'
-passed, failed, errors = [], [], []
+passed, failed, errors, outside = [], [], [], []
 
 def run(browser):
     ctx = browser.new_context(viewport={'width': 390, 'height': 800}, timezone_id='Asia/Kolkata', service_workers='block')
+    def stay(r): # the helper is never asked: the sample app must not reach anything but this server
+        if r.request.url.startswith('http://127.0.0.1:'): return r.continue_()
+        outside.append(r.request.url[:90]); r.abort()
+    ctx.route('**/*', stay)
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: m.type in ('error', 'warning') and errors.append(m.text))
@@ -31,6 +35,7 @@ def home(page):
     page.goto(page.url); page.wait_for_selector('#app h1'); wait(page)
     if 'क्या इनका फ़ोन आया' in title(page) or 'Did they call' in text(page)[:80]: answer_all(page)
 def answer_all(page):
+    if not page.locator('.ask').count(): return
     for card in page.locator('.ask').all(): card.locator('button.no').click(); wait(page, 200)
     wait(page); tap(page, '.go-on button')
 def open_girl(page, name, site):
@@ -106,8 +111,8 @@ with sync_playwright() as p:
 
     # 7 Not on WhatsApp on the biodata page, two numbers
     start(page); answer_all(page); open_girl(page, 'Tara', 'Uttaranchal'); call(page); pick(page, 'Share biodata'); save(page)
-    tap(page, 'a.send'); tap(page, '#nowa'); check('moves to the other number', page.locator('a.send').count() == 1 and '00000 00010' in text(page), text(page))
-    tap(page, 'a.send'); tap(page, '#nowa'); shot(page, '16-no-whatsapp-left')
+    tap(page, 'a.send'); tap(page, '#nowa'); tap(page, '#confirmyes'); check('moves to the other number', page.locator('a.send').count() == 1 and '00000 00010' in text(page), text(page))
+    tap(page, 'a.send'); tap(page, '#nowa'); tap(page, '#confirmyes'); shot(page, '16-no-whatsapp-left')
     check('neither has WhatsApp: ask for one', 'does not have WhatsApp' in text(page), text(page))
 
     # 8 Reminder on day 3, call after 7 days, reply
@@ -137,13 +142,13 @@ with sync_playwright() as p:
     check('double tap saves once', n == 1, str(n))
 
     # 12 Owner
-    start(page, '&owner&start=send'); check('owed biodata blocks even the owner view', 'Send the biodata' in title(page), title(page))
+    start(page, '&owner&start=send'); check('owed biodata is shown first, the owner view stays reachable', 'Send the biodata' in title(page) and page.locator('#owner').count() == 1, title(page))
     start(page, '&owner'); answer_all(page); tap(page, '#owner'); shot(page, '23-owner-needs')
     tap(page, '.tab[data-tab="held"]'); shot(page, '24-owner-held')
     check('self-made has no release', page.locator('.white-box:has-text("Pooja") .release').count() == 0 and page.locator('.white-box:has-text("Simran") .release').count() == 1)
     tap(page, '.release'); check('released', 'Simran' not in text(page), text(page))
     tap(page, '.tab[data-tab="history"]'); tap(page, '.pick:has-text("Isha")'); shot(page, '25-owner-history'); check('history lists events', 'Biodata sent' in text(page), text(page))
-    tap(page, '.act[data-act="withdraw"]'); check('withdraw', 'withdrawn' in text(page), text(page))
+    tap(page, '.act[data-act="withdraw"]'); tap(page, '#confirmyes'); check('withdraw', 'withdrawn' in text(page), text(page))
     tap(page, '.tab[data-tab="since"]'); shot(page, '26-owner-since')
     tap(page, '#reward'); check('reward off', 'Off' in page.locator('#reward').inner_text())
     home(page); check('goal card gone', page.locator('.goal').count() == 0)
@@ -154,5 +159,6 @@ with sync_playwright() as p:
 srv.shutdown()
 errs = [e for e in errors if 'ERR_INTERNET_DISCONNECTED' not in e and 'Service Worker registration blocked' not in e]
 for e in errs[:8]: print('PAGE ERROR', e[:300])
-print(f'screens: {len(passed)} passed, {len(failed)} failed, {len(errs)} page errors')
-sys.exit(1 if failed or errs else 0)
+for u in outside[:6]: print('OUTSIDE', u)
+print(f'screens: {len(passed)} passed, {len(failed)} failed, {len(errs)} page errors, {len(outside)} outside requests')
+sys.exit(1 if failed or errs or outside else 0)

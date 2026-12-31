@@ -5,11 +5,11 @@ import { callLink, chatLink } from '../phone.js';
 import { backButton, nameLine, profile, stands, amberBox } from './shared.js';
 
 function numberButtons(app, g, n) {
-  const call = () => { app.demoNote('call', n.show); app.startCall(g, n.show, 'we', 'girl'); };
+  const call = (e) => app.reach(e, g, () => { app.demoNote('call', n.show); app.startCall(g, n.show, 'we', 'girl'); });
   const shown = n.show + (n.note ? ` (${n.note})` : '');
   const big = (href, pic, words, sub) => h('a.call', { href, rel: 'noreferrer', onclick: call }, above(pic, 30), words, h('span.en', null, sub));
   const small = (words, sub, props, pic) => h('a.other', { rel: 'noreferrer', ...props }, above(pic, 30), words, h('span.en', null, sub));
-  const chat = !n.noWa && small(...W.chat, { href: chatLink(n), onclick: () => app.demoNote('chat', n.show) }, 'chat');
+  const chat = !n.noWa && small(...W.chat, { href: chatLink(n), onclick: (e) => app.reach(e, g, () => app.demoNote('chat', n.show)) }, 'chat');
   const abroad = n.abroad && !n.noWa;
   return h('div.number', null, abroad ? [big(chatLink(n), 'chatcall', W.chatCall, shown + ' ' + W.abroad), small(...W.phoneCall, { href: callLink(n), onclick: call }, 'call'), h('div.wide.t18', null, W.chatCallHow[0], h('br'), W.chatCallHow[1])]
     : [big(callLink(n), 'call', W.call, shown), chat]);

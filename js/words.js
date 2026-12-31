@@ -27,6 +27,7 @@ function dayWords(day, today) {
   return far < 7 ? [DAYS[name] + ' को', 'on ' + DAYS_EN[name]] : [hi + ' को', 'on ' + en];
 }
 const start = (s) => s[0].toUpperCase() + s.slice(1);
+const RESULT_HI = { 'Not interested': 'उन्होंने मना किया', 'Not good profile': 'हमें रिश्ता ठीक नहीं लगा', 'Wrong number': 'गलत नंबर', 'Share biodata': 'बायोडाटा भेजें', 'Call back later': 'बाद में कॉल', 'Did not pick': 'नहीं उठाया', 'They are deciding': 'वो सोच रहे हैं', 'Interested': 'उन्हें रिश्ता पसंद है' };
 const oClock = (clock) => `${PART[partOfDay(clock)]} ${clockShort(clock).replace(/ .M/, '')} बजे`;
 /** Dates inside words from the tracker, "23-12-2026" or "25-12 3:30 PM", also become words. "10-12 LPA" is no date. */
 export const inWords = (text) => text.replace(/\b(0?[1-9]|[12]\d|3[01])[-/](0?[1-9]|1[0-2])[-/]((?:19|20)\d\d)\b/g, (m, d, mo, y) => `${+d} ${MONTHS_EN[mo - 1]} ${y}`).replace(/\b(0[1-9]|[12]\d|3[01])-(0[1-9]|1[0-2])(?= \d{1,2}:\d\d [AP]M\b)/g, (m, d, mo) => `${+d} ${MONTHS_EN[mo - 1]}`);
@@ -115,6 +116,21 @@ export const W = {
   madeByHerself: 'लड़की ने खुद बनाई, नंबर उनका अपना हो सकता है / Made by herself, may be her number', madeByParents: 'माता-पिता ने बनाई / Made by parents', madeBy: (x) => 'प्रोफ़ाइल इन्होंने बनाई / Made by: ' + x,
   call: 'कॉल करें / Call', chat: ['WhatsApp', 'खोलें / Open'], chatCall: 'WhatsApp कॉल / Call', phoneCall: ['फ़ोन कॉल', 'Phone call'], abroad: 'विदेश', chatCallHow: ['WhatsApp खुलेगा, ऊपर फ़ोन का निशान दबाएँ', 'WhatsApp opens; press the phone sign at the top'],
 
+  // Asked first, so that one tap can not do it
+  confirmNo: ['नहीं, वापस जाएँ', 'No, go back'], confirmYes: ['हाँ, पक्का है', 'Yes, I am sure'],
+  sureNoWa: (n) => [['WhatsApp नहीं है?', 'No WhatsApp?'], [`${n} पर आगे कभी WhatsApp मैसेज नहीं भेजा जाएगा।`, `No WhatsApp message will be offered to ${n} again.`]],
+  sureLock: (result) => [['जवाब बदलें?', 'Change the answer?'], [`बायोडाटा नहीं भेजा जाएगा: ${RESULT_HI[result] || result}`, `The biodata will not be sent: ${result}`]],
+  sureAfterSend: (result) => [['जवाब बदलें?', 'Change the answer?'], [`बायोडाटा भेजा जा चुका है। नया जवाब: ${RESULT_HI[result] || result}। आपके बेटे को बताया जाएगा।`, `The biodata has been sent. New answer: ${result}. Your son is told.`]],
+  sureRemove: (name) => [["Mom के लिए हटाएँ?", "Remove from Mom's list?"], [name, 'You can put her back from the owner view.']],
+  blocked: 'यह प्रोफ़ाइल अभी रोकी गई है, कॉल न करें।\nThis profile is held back now. Do not call.',
+  numberNoWa: ['इस नंबर पर WhatsApp नहीं है। दूसरा नंबर पूछिए।', 'This number has no WhatsApp. Ask for another number.'],
+  numberWrong: ['यह नंबर गलत निकला था। दूसरा नंबर पूछिए।', 'This number was wrong. Ask for another number.'],
+  thirdLaterSoon: ['यह तीसरी बार है: सेव करने के बाद बायोडाटा भेजना होगा।', 'This is the third time: after saving, the biodata is to be sent.'],
+  thirdLater: ['तीसरी बार "बाद में" कहा, इसलिए अब बायोडाटा भेजें।', 'They said later a third time, so send the biodata now.'],
+  thirdNoPick: ['तीन बार फ़ोन नहीं उठाया, इसलिए बायोडाटा भेजें।', 'Three tries were not picked, so send the biodata.'],
+  toldSon: ['आपके बेटे को बता दिया जाएगा।', 'Your son is told.'],
+  lastFour: ['आखिरी 4 अंक से खोजें', 'Find by last 4 digits'],
+
   whichWrong: ['कौन-सा नंबर गलत है?', 'Which number is wrong?'], dontKnow: ['पता नहीं', "I don't know"],
   change: ['इसे बदलें', 'Change this'], changeToday: 'आज का जवाब बदलें / Change today\'s result', changing: 'आप पिछला जवाब बदल रही हैं / You are changing the last result', leave: ['रहने दें, जैसा था वैसा ही', 'Leave it as it was'],
   sureDrop: [['यह कॉल हटा दें?', 'Remove this call?'], ['आपने यह भरा था:', 'You had entered:']], keepCall: ['नहीं, वापस जाएँ', 'No, go back'], dropCall: ['हाँ, हटा दें', 'Yes, remove it'],
@@ -126,15 +142,14 @@ export const W = {
   youCalled: (n) => 'आपने कॉल की / You called ' + n,
   already: 'यह कॉल दूसरे फ़ोन पर नोट हो चुकी है / Already noted on your other phone',
   remark: ['क्या बात हुई', 'Remark'], remarkHint: 'आप जो बोलेंगी, यहाँ लिखा दिखेगा / Your words show here', clear: 'मिटाएँ / Clear', bringBack: 'मिटाया हुआ वापस लाएँ / Bring back',
-  speak: ['माइक दबाकर रखें और बताएँ कि क्या बात हुई', 'Hold the mic and say what happened'], speakAgain: ['और बोलना हो तो दबाकर रखें', 'Speak again: hold the mic'],
-  listening: ['सुन रहे हैं... हो गया तो छोड़ दें', 'Listening... let go when done'], listeningTap: ['सुन रहे हैं... हो गया तो दबाएँ', 'Listening... tap when done'], writing: ['लिख रहे हैं...', 'Writing...'],
+  speak: ['माइक दबाएँ और बताएँ कि क्या बात हुई', 'Tap the mic and say what happened'], speakAgain: ['और बोलना हो तो दबाएँ', 'Speak again: tap the mic'],
+  listeningTap: ['सुन रहे हैं... हो गया तो दबाएँ', 'Listening... tap when done'], writing: ['लिख रहे हैं...', 'Writing...'],
   micOn: ['पहले माइक चालू करें', 'Turn on the mic first'],
   needChrome: 'बोलकर लिखने के लिए यह ऐप Chrome में खोलें / To speak, open this app in Chrome', noVoice: 'बोलकर लिखना अभी नहीं चल रहा। ऊपर चुनकर सेव करें। / Voice typing is not working. Pick above and save.',
   mic: {
     'not-allowed': 'माइक बंद है। अपने बेटे को बताएँ, या ऊपर चुनकर सेव करें। / The mic is off. Tell your son, or pick above and save.',
     'service-not-allowed': 'माइक बंद है। अपने बेटे को बताएँ, या ऊपर चुनकर सेव करें। / Voice typing is off. Tell your son, or pick above and save.',
-    hold: 'बोलने के लिए माइक को दबाकर रखें। / Press and hold the mic to speak.',
-    cut: 'पूरी बात नहीं सुनी गई। माइक दबाकर रखें और आगे बोलें। / Listening was interrupted. Hold the mic and say the rest.',
+    cut: 'पूरी बात नहीं सुनी गई। माइक दबाएँ और आगे बोलें। / Listening was interrupted. Tap the mic and say the rest.',
     'no-speech': 'कुछ सुनाई नहीं दिया। फिर से बोलें। / Nothing was heard. Please speak again.', network: 'बोलकर लिखने के लिए इंटरनेट चाहिए। / Speaking needs internet.', 'audio-capture': 'माइक नहीं मिला। ऊपर चुनकर सेव करें। / No microphone was found. Pick above and save.'
   },
   finishSpeaking: ['पहले बोलना पूरा करें', 'Finish speaking'], pickOne: ['ऊपर एक चुनें', 'Pick one above'], nextTime: 'आगे: दिन और समय / Next',
@@ -142,7 +157,7 @@ export const W = {
 
   // Call when
   when: ['कब कॉल करें?', 'Call when?'], whichDay: ['किस दिन', 'Which day'], whatTime: ['किस समय', 'What time'],
-  day: (d) => { const [hi, en] = d.sunday ? ['रविवार', 'Sunday'] : [['आज', 'Today'], ['कल', 'Tomorrow'], ['परसों', 'In 2 days'], ['3 दिन बाद', 'In 3 days']][d.n], [, en2] = dateWords(d.date); return [hi, `${en}\n${en2}`]; },
+  day: (d) => { const [hi, en] = d.sunday ? ['रविवार', 'Sunday'] : [['आज', 'Today'], ['कल', 'Tomorrow'], ['2 दिन बाद', 'In 2 days'], ['3 दिन बाद', 'In 3 days']][d.n], [, en2] = dateWords(d.date); return [hi, `${en}\n${en2}`]; },
   time: (clock) => [PART[partOfDay(clock)], clockShort(clock)],
   otherDate: ['दूसरी तारीख', 'Other date'], pickDate: ['कौन-सी तारीख?', 'Which date?'], moreDates: ['और आगे की तारीखें', 'Later dates'],
   onClock: ['घड़ी से समय चुनें', 'Choose on the clock'], chosen: ['चुना हुआ समय', 'Chosen time'], past: ['यह समय आज निकल चुका है। बाद का समय चुनें।', 'This time has already passed today. Choose a later time.'],

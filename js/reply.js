@@ -19,12 +19,12 @@ const object = (x) => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const count = (x, or = 0) => Number.isFinite(x) && x >= 0 ? x : or;
 
 const GIRL = ['name', 'age', 'height', 'community', 'city', 'education', 'job', 'fatherJob', 'motherJob', 'siblings', 'status', 'nativePlace', 'gotra', 'manglik', 'madeBy'];
-const EVENTS = ['call', 'number', 'noWa', 'sent', 'reminder', 'noCall', 'changed', 'owner'];
+const EVENTS = ['call', 'number', 'noWa', 'sent', 'reminder', 'noCall', 'changed', 'release', 'owner'];
 /** One thing that happened, with only the parts the engine and the screens use. */
 export function readEvent(e) {
   if (!EVENTS.includes(e.t) || !Number.isFinite(e.at)) return null;
   const out = { t: e.t, at: e.at };
-  for (const k of ['id', 'callId', 'result', 'number', 'show', 'date', 'clock', 'remark', 'act', 'to']) if (e[k]) out[k] = text(e[k]);
+  for (const k of ['id', 'callId', 'result', 'number', 'show', 'date', 'clock', 'remark', 'act', 'to', 'was']) if (e[k]) out[k] = text(e[k]);
   out.dial = /^\+\d{8,15}$/.test(e.dial) ? e.dial : '';
   if (e.t === 'call') { out.who = e.who === 'they' ? 'they' : 'we'; out.laterBy = e.laterBy === 'they' ? 'they' : e.laterBy === 'we' ? 'we' : ''; }
   return out;
@@ -60,7 +60,7 @@ export function readReply(r) {
       goal: on.goal !== false, voice: on.voice !== false, questions: on.questions !== false, biodataReminder: on.biodataReminder !== false, whatsapp: on.whatsapp !== false, log: on.log !== false },
     reminder: text(r.reminderMessage), role: r.role === 'owner' ? 'owner' : 'caller',
     reports: r.role === 'owner' && Array.isArray(r.reports) ? r.reports.map(text) : [],
-    held: r.role === 'owner' ? list(r.held).map((x) => ({ site: text(x.site), id: text(x.id), name: text(x.name), why: text(x.why), madeBy: text(x.madeBy) })) : [],
+    held: r.role === 'owner' ? list(r.held).map((x) => ({ site: text(x.site), id: text(x.id), name: text(x.name), why: text(x.why), madeBy: text(x.madeBy), called: x.called === true })) : [],
     savedCalls: Array.isArray(r.savedCalls) ? r.savedCalls.map(text) : [], // already in the tracker, though this phone may not know it yet
     openCalls: list(r.unfinishedCalls).filter((c) => text(c.callId) && text(c.site) && text(c.girlId)),
     forSon: list(r.forSon).map((x) => ({ what: text(x.what), site: text(x.site), girlId: text(x.girlId) })), son: text(r.son), sonHindi: text(r.sonHindi), notes: Array.isArray(r.settingsProblems) ? r.settingsProblems.map(text) : []
