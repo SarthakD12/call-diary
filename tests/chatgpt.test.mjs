@@ -187,3 +187,9 @@ test('verification: the phone\'s own time is used, but never before the call it 
   assert.ok(String(Object.values(w.rows('App events')[0])).includes(saved));
   const x = load(w).girls[0]; w.context.__g = JSON.parse(JSON.stringify(x)); assert.equal(w.run('state_(__g)').stage, 'waiting');
 });
+test('verification: a late confirmation for an old number does not move the send day', () => {
+  const two2 = [{ dial: A, show: 'a' }, { dial: B, show: 'b' }];
+  const h = [0, 1, 2].flatMap((d) => [call('Did not pick', d), call('Did not pick', d, { dial: B, time: '10:01' })]);
+  const s = run([...h, ev('owner', 2, { act: 'withdraw', time: '12:00' }), ev('sent', 3, { dial: A }), ev('sent', 3, { dial: B, time: '11:05' }), ev('sent', 4, { dial: C }), ev('owner', 5, { act: 'restore' })], two2);
+  assert.equal(s.stage, 'waiting'); assert.equal(s.lastSentDay, addDays(D, 3));
+});

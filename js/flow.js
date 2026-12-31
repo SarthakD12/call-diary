@@ -153,8 +153,9 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
       } else if (!FINAL.includes(s.stage) && s.stage !== 'needs' && !s.sentDay && !writable(s).length && s.numbers.some((x) => x.wrong) && callable(s).length) needs(s, 'wrong_and_no_whatsapp', e.at);
     }
     else if (e.t === 'sent') {
-      s.anySent = true; s.lastSendAt = e.at;
+      s.anySent = true;
       const n = find(s, e.dial);
+      if (n || !e.dial || s.sendTo === 'one') s.lastSendAt = e.at; // when the send that counts went
       if (n) n.sent = true;
       else if (!e.dial) s.numbers.forEach((x) => { if (!x.wrong && !x.noWa) x.sent = true; }); // version 7 did not say which
       else flag(s, 'sent_elsewhere'); // to a number that is no longer hers in the tracker; it confirms no other
