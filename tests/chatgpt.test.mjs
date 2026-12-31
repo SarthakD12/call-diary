@@ -1,0 +1,160 @@
+// Test cases proposed by ChatGPT (T1, T2, ...), the parts that need no screen: state engine and helper. Made-up data only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { reduce, task, callDay, atIST, addDays, dayIST } from '../js/flow.js';
+
+const HELPER = process.env.HELPER_DIR || fileURLToPath(new URL('../../helper-v8', import.meta.url));
+const { world } = await import(pathToFileURL(HELPER + '/tests/harness.mjs'));
+const A = '+910000000001', B = '+910000000002', C = '+910000000003', D = '2030-03-10';
+const one = [{ dial: A, show: 'a' }], two = [{ dial: A, show: 'a' }, { dial: B, show: 'b' }];
+const at = (day = 0, clock = '10:00') => atIST(addDays(D, day), clock);
+let n = 0;
+const call = (result, day, more = {}) => ({ t: 'call', id: 'c' + n++, result, who: 'we', dial: A, at: at(day, more.time), ...more });
+const ev = (t, day, more = {}) => ({ t, at: at(day, more.time || '11:00'), ...more });
+const run = (events, numbers = one) => reduce(numbers, events);
+
+const S = 'Shaadi.com', M = 'Maangal', DAY = 864e5;
+const num = (i) => String(9800000000 + i);
+const g = (id, i, more = {}) => ({ id, contact: num(i), ...more });
+const make = (girls) => world({ girls });
+const uid = () => 'gpt-' + String(++n).padStart(8, '0');
+const load = (w, who = 'caller') => w.call(who, 'load');
+const ids = (w) => load(w).girls.map((x) => x.id).sort();
+const release = (w, id, site = S) => w.call('owner', 'event', { eventId: uid(), site, girlId: id, event: { t: 'release' } });
+const save = (w, id, result, more = {}) => w.call('caller', 'saveCall', { callId: uid(), site: S, girlId: id, number: num(1), whoCalled: 'we', result, ...more });
+const hold = (w, id, value = 'No') => { const s = w.sheets.get(S + ' girls'), head = s.cells[0]; s.cells.find((r) => r[head.indexOf('ID')] === id)[head.indexOf("In mom's app")] = value; };
+
+test('T1 release: only the eligible, released profile appears', () => {
+  const w = make({ [S]: [g('OK', 1, { released: '' }), g('SELF', 2, { madeBy: 'Self', released: '' }), g('BLANK', 3, { madeBy: '', released: '' })] });
+  assert.deepEqual(ids(w), []);
+  for (const id of ['OK', 'SELF', 'BLANK']) release(w, id);
+  assert.deepEqual(ids(w), ['OK']);
+});
+test('T2 duplicate across sites: one active entry, the owner sees the other', () => {
+  const w = make({ [S]: [g('G1', 1, { released: '' })], [M]: [g('M1', 1, { released: '' })] });
+  release(w, 'G1'); release(w, 'M1', M);
+  assert.equal(load(w).girls.length, 1);
+  assert.ok(load(w, 'owner').held.some((x) => x.why === 'duplicate'));
+});
+test('T3 permissions: every check and write on a held profile is refused', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  const first = { callId: uid(), site: S, girlId: 'G1', number: num(1), whoCalled: 'we', result: 'Did not pick' };
+  assert.ok(w.call('caller', 'saveCall', first).ok);
+  hold(w, 'G1');
+  assert.equal(w.call('caller', 'check', { site: S, girlId: 'G1' }).eligible, false);
+  const before = JSON.stringify([w.rows('Calls'), w.rows(S + ' girls')]);
+  assert.equal(w.call('caller', 'startCall', { callId: uid(), step: 1, site: S, girlId: 'G1', number: num(1), whoCalled: 'we' }).code, 'HELD');
+  assert.equal(w.call('caller', 'correctCall', { ...first, result: 'Not interested', changedAt: w.stamp() }).code, 'HELD');
+  for (const event of [{ t: 'sent', dial: '+91' + num(1) }, { t: 'number', dial: '+91' + num(9), show: 'x' }, { t: 'noWa', dial: '+91' + num(1) }])
+    assert.equal(w.call('caller', 'event', { eventId: uid(), site: S, girlId: 'G1', event }).code, 'HELD');
+  assert.equal(JSON.stringify([w.rows('Calls'), w.rows(S + ' girls')]), before);
+});
+test('T4 a call already made is recorded once and the owner flagged', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  hold(w, 'G1');
+  const body = { callId: uid(), site: S, girlId: 'G1', number: num(1), whoCalled: 'we', result: 'Did not pick' };
+  assert.ok(w.call('caller', 'saveCall', body).ok); w.call('caller', 'saveCall', body);
+  assert.equal(w.rows('Calls').length, 1);
+  assert.equal(w.rows('App events').filter((e) => Object.values(e).includes('call_on_held')).length, 1);
+  assert.deepEqual(ids(w), []);
+});
+test('T9 mixed numbers: B wrong after A did not pick counts one round', () => {
+  const s = run([call('Did not pick', 0), call('Wrong number', 0, { dial: B, time: '10:05' })], two);
+  assert.equal(s.rounds, 1); assert.equal(s.stage, 'retry'); assert.equal(s.numbers[1].wrong, true);
+});
+test('T10 separate caps: a miss does not count as "call later"', () => {
+  const later = (d) => call('Call back later', d, { laterBy: 'we', date: addDays(D, d + 1), clock: '11:00' });
+  const h = [later(0), later(1), call('Did not pick', 2)];
+  assert.equal(run(h).later, 2);
+  assert.equal(run([...h, later(3)]).stage, 'send');
+});
+test('T11 they will call: No counts once a day, only after the time; the third day asks Mum to call', () => {
+  const h = [call('Call back later', 0, { laterBy: 'they', date: addDays(D, 1), clock: '15:00' })];
+  const no = (d, time) => ev('noCall', d, { time });
+  h.push(no(1, '14:00')); assert.equal(run(h).noDays.length, 0);
+  h.push(no(1, '15:30'), no(1, '18:00')); assert.equal(run(h).noDays.length, 1);
+  h.push(no(2, '16:00')); assert.equal(run(h).stage, 'will_they');
+  h.push(no(3, '16:00')); assert.equal(run(h).stage, 'call_them');
+});
+test('T17 partial send: a late confirmation during withdrawal does not finish the other number', () => {
+  const h = [call('Did not pick', 0), call('Did not pick', 0, { dial: B, time: '10:01' }), call('Did not pick', 1), call('Did not pick', 1, { dial: B, time: '10:01' }), call('Did not pick', 2), call('Did not pick', 2, { dial: B, time: '10:01' }),
+    ev('owner', 2, { act: 'withdraw', time: '12:00' }), ev('sent', 2, { dial: A, time: '12:05' }), ev('owner', 3, { act: 'restore' })];
+  const s = run(h, two);
+  assert.equal(s.stage, 'send'); assert.deepEqual(s.numbers.map((x) => x.sent), [true, false]);
+  assert.equal(run([...h, ev('sent', 3, { dial: B, time: '12:00' })], two).stage, 'waiting');
+});
+test('T18 recipient identity: a confirmation for a replaced number confirms no other', () => {
+  const h = [0, 1, 2].flatMap((d) => [call('Did not pick', d, { dial: C }), call('Did not pick', d, { dial: B, time: '10:01' })]);
+  const s = run([...h, ev('sent', 2, { dial: A })], [{ dial: C, show: 'c' }, { dial: B, show: 'b' }]);
+  assert.equal(s.stage, 'send'); assert.deepEqual(s.numbers.map((x) => x.sent), [false, false]); assert.ok(s.flags.includes('sent_elsewhere'));
+});
+test('T19 status before sending takes effect after the confirmed send', () => {
+  assert.equal(run([call('Interested', 0), ev('sent', 0, { dial: A })]).stage, 'interested');
+  const h = [call('They are deciding', 0, { date: addDays(D, 4), clock: '11:00' })];
+  assert.equal(run(h).stage, 'send');
+  const s = run([...h, ev('sent', 0, { dial: A })]); assert.equal(s.stage, 'deciding'); assert.equal(dayIST(s.due), addDays(D, 4));
+});
+test('T20 number recovery: failed numbers stay blocked, then the owner gets it', () => {
+  const h = [call('Share biodata', 0), ev('noWa', 0, { dial: A })];
+  for (const [i, dial] of [B, C, '+910000000004'].entries()) h.push(ev('number', i + 1, { dial, show: dial }), ev('noWa', i + 1, { dial, time: '11:05' }));
+  h.push(ev('number', 5, { dial: A, show: 'a' }));
+  const s = run(h); assert.equal(s.stage, 'needs'); assert.equal(s.reason, 'no_whatsapp_number'); assert.ok(s.numbers.every((x) => x.noWa));
+});
+test('T23 reminder dates: seven days after the reminder, day 10 without one', () => {
+  const h = [call('Share biodata', 0), ev('sent', 0, { dial: A })];
+  for (const d of [3, 5]) assert.equal(callDay(run([...h, ev('reminder', d)])), addDays(D, d + 7));
+  assert.equal(callDay(run(h)), addDays(D, 10));
+  assert.equal(task(run(h), at(30)).type, 'call');
+});
+test('T24 follow-ups: three unanswered go to the owner; the last call after biodata closes it', () => {
+  const h = [call('Share biodata', 0), ev('sent', 0, { dial: A }), call('They are deciding', 1, { date: addDays(D, 2) })];
+  const s = run([...h, call('Did not pick', 2), call('Did not pick', 3), call('Did not pick', 4)]);
+  assert.equal(s.stage, 'needs'); assert.equal(s.reason, 'no_answer_follow_up');
+  assert.equal(run([call('Share biodata', 0), ev('sent', 0, { dial: A }), call('Did not pick', 10)]).stage, 'no_reply');
+});
+test('T25 offline across midnight: the result and the correction keep their day, once', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  w.tick(13 * 36e5 + 58 * 6e4); // 23:58
+  const at0 = w.stamp(), day = at0.slice(0, 10), body = { callId: uid(), site: S, girlId: 'G1', number: num(1), whoCalled: 'we', result: 'Did not pick', phoneTime: at0, waited: true };
+  w.tick(10 * 36e5);
+  w.call('caller', 'saveCall', body);
+  const fix = { ...body, result: 'Not interested', changedAt: at0, was: { result: 'Did not pick' } };
+  w.call('caller', 'correctCall', fix); w.call('caller', 'correctCall', fix);
+  assert.equal(w.rows('Calls').length, 1);
+  assert.ok(String(Object.values(w.rows('Calls')[0])).includes(day));
+  assert.equal(w.rows('App events').filter((e) => Object.values(e).includes('changed')).length, 1);
+});
+test('T26 an answer queued for more than a year keeps its date', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  const then = w.stamp(); w.tick(400 * DAY);
+  const r = w.call('caller', 'saveCall', { callId: uid(), site: S, girlId: 'G1', number: num(1), whoCalled: 'we', result: 'Did not pick', phoneTime: then, waited: true });
+  assert.equal(r.savedAt, then);
+});
+test('T27 partial batch: the held answer is reported back, and records once after release', () => {
+  const w = make({ [S]: [g('G1', 1), g('G2', 2)] });
+  hold(w, 'G2');
+  const body = { answerId: uid(), girls: [{ site: S, girlId: 'G1' }, { site: S, girlId: 'G2' }] };
+  const r = w.call('caller', 'answerNo', body);
+  assert.deepEqual(r.skipped, [{ site: S, girlId: 'G2' }]);
+  hold(w, 'G2', 'Yes'); w.call('caller', 'answerNo', body); w.call('caller', 'answerNo', body);
+  assert.equal(w.rows('App answers').length, 2);
+});
+test('T28 lost acknowledgement: the same items again add nothing', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  const c = { callId: uid(), site: S, girlId: 'G1', number: num(1), whoCalled: 'we', result: 'Share biodata' };
+  const e = { eventId: uid(), site: S, girlId: 'G1', event: { t: 'sent', dial: '+91' + num(1) } };
+  for (let i = 0; i < 2; i++) { w.call('caller', 'saveCall', c); w.call('caller', 'event', e); }
+  assert.equal(w.rows('Calls').length, 1); assert.equal(w.rows('App events').length, 1);
+});
+test('T35 owner history: the held call is flagged, the old answer and the send stay', () => {
+  const w = make({ [S]: [g('G1', 1), g('G2', 2)] });
+  const c = { callId: uid(), site: S, girlId: 'G1', number: num(1), whoCalled: 'we', result: 'Share biodata' };
+  w.call('caller', 'saveCall', c);
+  w.call('caller', 'event', { eventId: uid(), site: S, girlId: 'G1', event: { t: 'sent', dial: '+91' + num(1) } });
+  w.call('caller', 'correctCall', { ...c, result: 'Not interested', changedAt: w.stamp(), was: { result: 'Share biodata' } });
+  const h = load(w, 'owner').girls.find((x) => x.id === 'G1').history;
+  assert.ok(h.some((x) => x.t === 'sent') && h.some((x) => x.t === 'changed' && x.was === 'Share biodata'));
+  hold(w, 'G2'); save(w, 'G2', 'Did not pick');
+  assert.ok(load(w, 'owner').held.some((x) => x.id === 'G2' && x.called));
+});

@@ -143,7 +143,8 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
     else if (e.t === 'number') {
       if (!find(s, e.dial)) s.numbers.push({ dial: e.dial, whatsapp: e.dial.slice(1), show: e.show, note: '', abroad: !e.dial.startsWith('+91'), added: true, wrong: false, noWa: false, sent: false });
       // a number already known as wrong or without WhatsApp keeps that mark, however often it is typed
-      if (!FINAL.includes(s.stage) && (s.stage === 'ask_number' || s.base === 'ask' || (s.stage === 'needs' && /whatsapp/.test(s.reason)))) { s.base = 'first'; toSend(s, 'one', e.at); }
+      const known = find(s, e.dial);
+      if (!known.noWa && !known.wrong && !FINAL.includes(s.stage) && (s.stage === 'ask_number' || s.base === 'ask' || (s.stage === 'needs' && /whatsapp/.test(s.reason)))) { s.base = 'first'; toSend(s, 'one', e.at); }
     } else if (e.t === 'noWa') {
       const n = find(s, e.dial); if (n) n.noWa = true;
       if (s.stage === 'send') {
@@ -181,7 +182,9 @@ function owner(s, e) {
   if (e.act === 'restore') { // put back where she was; a send made meanwhile still counts
     if (s.stage !== 'withdrawn' || !s.before) return;
     const { sentDay, ...was } = s.before; Object.assign(s, was); s.before = null;
-    if (s.sentDay !== sentDay && s.stage === 'send') delivered(s, e.at);
+    if (s.sentDay !== sentDay && s.stage === 'send') {
+      if (s.sendTo === 'one') delivered(s, e.at); else { s.sentDay = sentDay; settleSend(s, e.at); } // one confirmation of two does not finish the other
+    }
     return;
   }
   if (e.act === 'clear') { s.flags = []; return; }

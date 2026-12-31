@@ -13,18 +13,19 @@ export function show(app) {
     g.state.later >= 3 ? amberBox(W.thirdLater) : g.state.rounds >= 3 && amberBox(W.thirdNoPick),
     g.state.sendTo === 'both' && wa.length > 1 && h('div.t20.bold', null, both(W.sendBoth)), done.map((n) => h('div.mint-box', null, both(W.sentTo(n.show))))];
   const owner = app.data.role === 'owner' && h('button.btn.small.line-dark', { id: 'owner', onclick: () => app.go('owner', { tab: 'needs', key: '' }) }, 'Owner view');
+  const change = g.last && app.canFix(g.last) && h('button.link', { id: 'change', onclick: () => app.fix(g) }, W.change.join(' / '));
   if (opened) return h('div.middle', null, head,
     h('h2.center', null, both(W.didSend)),
     answerButton('yes', '✓', W.yesSent, () => app.yesSent(g, opened), 'yes'),
     h('a.btn.line', { id: 'again', href: chatLink(opened, text), rel: 'noreferrer', onclick: (e) => app.reach(e, g, () => app.openChat(g, opened)) }, beside(icon('chat', 30), both(W.openAgain))),
     answerButton('no', '✕', W.notOnWhatsapp, () => app.notOnWhatsapp(g, opened), 'nowa'),
-    owner);
+    change, owner);
   return [
     head,
     h('div.message', null, text),
     todo.map((n) => h('a.btn.big.green.send', { href: chatLink(n, text), rel: 'noreferrer', onclick: (e) => app.reach(e, g, () => app.openChat(g, n)) }, beside(icon('chat', 30), [both(W.openChat), h('span.en', null, n.show + (n.note ? ` (${n.note})` : ''))]))),
     h('button.btn.small.line', { id: 'newnumber', onclick: () => app.go('number', { pad: '', padCall: '' }) }, both(W.newNumber)),
-    g.last && app.canFix(g.last) && h('button.link', { id: 'change', onclick: () => app.fix(g) }, W.change.join(' / ')),
+    change,
     owner
   ];
 }

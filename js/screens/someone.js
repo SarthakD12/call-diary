@@ -11,8 +11,11 @@ export function show(app) {
   if (S.told) return [top(app.home, W.tell), h('div.mint-box', null, W.told)];
   if (S.telling) {
     const box = h('textarea.words', { id: 'report', maxlength: 2000, 'aria-label': slash(W.tell), placeholder: W.tellHint, value: S.report || '', oninput: () => { S.report = box.value; } });
-    const form = { words: () => S.report || '', write: (text) => { S.report = text; const b = document.getElementById('report'); if (b) b.value = text; }, done: () => app.draw(), changed: () => {}, used: app.voiceUsed };
-    return [top(() => app.go('someone', { telling: false }), W.tell), box, app.voiceOn && app.voice && app.voice.show(form), h('button.btn.big.green', { id: 'tell', onclick: app.tellSon }, slash(W.tellSend))];
+    const form = { words: () => S.report || '', write: (text) => { S.report = text; const b = document.getElementById('report'); if (b) b.value = text; }, done: () => app.draw(), changed: () => { // while she speaks: the mic shows it, and Send waits
+      form.dress?.(); box.readOnly = send.disabled = true; send.classList.remove('green'); send.classList.add('off'); send.textContent = slash(W.finishSpeaking);
+    }, used: app.voiceUsed };
+    const send = h('button.btn.big.green', { id: 'tell', onclick: app.tellSon }, slash(W.tellSend));
+    return [top(() => app.go('someone', { telling: false }), W.tell), box, app.voiceOn && app.voice && app.voice.show(form), send];
   }
   if (S.four !== null && !S.picked) {
     const typed = S.four, hits = typed.length === 4 ? w.everyone.flatMap((g) => g.numbers.filter((n) => n.dial.endsWith(typed)).map((n) => [g, n])) : [];

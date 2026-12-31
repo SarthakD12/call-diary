@@ -91,13 +91,15 @@ let checking = false;
 async function reach(event, g, then) {
   event.preventDefault();
   if (checking) return;
-  const href = event.currentTarget.getAttribute('href'), from = S.screen;
+  const href = event.currentTarget.getAttribute('href'), from = S.screen, at = S.key;
   checking = true;
   try {
     const r = navigator.onLine === false ? {} : await ask('check', { site: g.site, girlId: g.id }, 2500);
     if (r.code === 'SIGN_IN') return sync.sessionOver();
-    if (S.screen !== from) return; // she has moved on meanwhile
-    if (r.ok && r.eligible === false) { note(W.blocked); await sync.refresh(); return app.home(); }
+    // she has moved on meanwhile: what she tapped is not on the screen any more
+    if (S.screen !== from || S.key !== at || (from === 'send' && app.owed()?.key !== g.key) || (href && ![...document.querySelectorAll('#app a[href]')].some((x) => x.getAttribute('href') === href))) return;
+    // Any clear "no" stops it. Only no internet, or a helper that is busy or slow, lets it go.
+    if (r.ok ? r.eligible === false : r.retry === false) { note(W.blocked); await sync.refresh(); return app.home(); }
     then();
     if (href) { const a = h('a', { href, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); }
   } finally { checking = false; }
@@ -249,7 +251,7 @@ function save(told, sure) {
   const num = number || (unsure && before.live.length === 1 ? before.live[0].show : '');
   const was = { result: c.result, number: num, whoCalled: c.whoCalled, at: stamp(at), savedOn: dayOf(t), date: timed ? c.date : '', clock: timed ? c.clock : '', remark: c.remark.trim(), laterBy: timed ? c.laterBy || '' : '' };
   if (c.fixes) {
-    const changed = was.result !== c.was.result || was.date !== c.was.date || was.clock !== c.was.clock, sent = before && (before.state.anySent || before.state.sentDay);
+    const changed = ['result', 'date', 'clock', 'remark', 'laterBy', 'whoCalled'].some((k) => (was[k] || '') !== (c.was[k] || '')) || (!!was.number && was.number !== c.was.number), sent = before && (before.state.anySent || before.state.sentDay);
     if (!sure && (c.lock || (sent && changed))) return confirm(c.lock ? W.sureLock(c.result) : W.sureAfterSend(c.result), () => save(told, true));
     return saveFix(c, was);
   }
