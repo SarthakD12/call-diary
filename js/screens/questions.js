@@ -5,7 +5,7 @@ import { stands } from './shared.js';
 
 export function show(app) {
   const w = app.world, cards = [...w.toAsk];
-  for (const a of app.savedYes()) if (!cards.some((c) => c.key === a.key)) cards.push(w.by.get(a.key) || { madeBy: '', key: a.key, site: a.site, id: a.girlId, name: a.name, first: a.name.split(' ')[0], momCalls: [], stands: 'new' }); // a Yes is never lost
+  for (const a of app.savedYes()) if (!cards.some((c) => c.key === a.key)) { const g = w.by.get(a.key); if (g) cards.push(g); }; // a Yes is never lost
   const open = cards.filter((c) => !app.answerOf(c.key));
   const short = cards.length > 5; // many families: small cards
   const card = (g, i) => {

@@ -1,4 +1,4 @@
-// First page: goal, who to call again, biodata still to send, one tile for each site.
+// First page: "Someone called?", the goal, who to call, who to ask about, one card for each site.
 import { h, icon, both, beside } from '../dom.js';
 import { W } from '../words.js';
 import { safely } from '../problems.js';
@@ -6,24 +6,23 @@ import { safely } from '../problems.js';
 const banner = (cls, pic, n, words, onclick) => h('button.banner', { class: cls, onclick }, icon(pic, 32), h('div.count', null, n), h('div', null, h('div.t22', null, words[0]), h('div.t18', null, words[1])));
 
 function tile(app, site) {
-  const girls = app.world.left.filter((g) => g.site === site.site), again = girls.filter((g) => g.again).length, later = app.world.later.filter((g) => g.site === site.site).length;
-  return h('button.tile', { onclick: () => app.go('list', { site: site.site }) }, h('div.tile-name', null, site.site.split(/(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => i ? [h('wbr'), part] : part)), h('div', null, h('div.tile-count', null, girls.length), h('div.tile-note', null, W.siteNote(site, again, girls.length - again, later))));
+  const n = app.world.left.filter((g) => g.site === site.site).length, waiting = app.world.later.filter((g) => g.site === site.site).length;
+  return h('button.tile', { onclick: () => app.go('list', { site: site.site }) }, h('div.tile-name', null, site.site.split(/(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => i ? [h('wbr'), part] : part)), h('div', null, h('div.tile-count', null, n), h('div.tile-note', null, W.siteNote(site, n, waiting))));
 }
 
 export function show(app) {
-  const w = app.world, again = w.left.filter((g) => g.again).length, none = w.all.length ? W.nobodyNow : W.nobody;
-  // Nobody is in the app now: a calm page, without a goal or empty tiles.
-  if (!w.all.length && app.data.sites.every((s) => !s.problem && !s.hidden)) return h('div.middle', null, h('h1.center.t28', null, W.hello), h('div.white-box.center', null, h('b', null, W.noGirls[0]), h('div.en', null, W.noGirls[1]), h('div.t18.plain', null, W.noGirlsYet[0], h('br'), W.noGirlsYet[1])), h('button.link', { onclick: () => app.go('details') }, W.details.join(' / ')));
+  const w = app.world;
   return [
     h('h1.t28', null, W.hello),
+    h('button.btn.line.came', { id: 'someone', onclick: () => app.go('someone') }, beside(icon('came', 30), both(W.someone))),
     app.goalOn && safely('goal', () => app.goal.card(w.goal)),
-    !w.left.length && h('div.white-box.center', null, h('b', null, none[0]), h('br'), none[1]),
-    again > 0 && banner('yellow', 'again', again, W.callAgain, () => app.go('list', { site: '@again' })),
-    w.owed.length > 0 && app.data.settings.biodataReminder && banner('mint', 'send', w.owed.length, W.owed, () => app.go('list', { site: '@owed' })),
+    w.left.length > 0 && banner('green', 'call', w.left.length, W.listCall, () => app.go('list', { site: '@call' })),
+    app.data.settings.questions && w.toAsk.length > 0 && banner('yellow', 'again', w.toAsk.length, W.questionsCard(w.toAsk.length), () => app.go('questions', { site: '', key: '' })),
+    w.remind.length > 0 && app.data.settings.biodataReminder && banner('mint', 'send', w.remind.length, W.remindCard, () => app.go('list', { site: '@remind' })),
+    !w.left.length && !w.toAsk.length && !w.remind.length && h('div.white-box.center', null, h('b', null, W.nobodyNow[0]), h('br'), W.nobodyNow[1]),
     h('div.tiles', null, app.data.sites.map((s) => safely('site ' + s.site, () => tile(app, s)))),
-    w.all.length > 0 && h('button.btn.line.came', { onclick: () => app.go('list', { site: '@called' }) }, beside(icon('came', 30), both(W.calledMe))),
     app.goalOn && safely('goal', () => app.goal.totals(w.goal)),
-    w.finished.length > 0 && h('button.link', { onclick: () => app.go('list', { site: '@finished' }) }, W.finished.join(' / ') + ` (${w.finished.length})`),
+    app.data.role === 'owner' && h('button.btn.line-dark', { id: 'owner', onclick: () => app.go('owner', { tab: 'needs', key: '' }) }, `Owner view (${w.all.filter((g) => g.alerts.length).length} need you)`),
     h('button.link', { onclick: () => app.go('details') }, W.details.join(' / '))
   ];
 }

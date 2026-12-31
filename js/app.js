@@ -3,7 +3,9 @@ import * as store from './store.js';
 import * as sync from './sync.js';
 import { now, isTooOld, isSetUp } from './helper.js';
 import { readReply, resultOf } from './reply.js';
-import { look, keyOf, dayChoices, moreDays, missing } from './rules.js';
+import { look, keyOf, dayChoices, moreDays, missing, facts } from './rules.js';
+import { canChange, dayIST, addDays } from './flow.js';
+import { recentCalls } from './calls.js';
 import { HOUR, MINUTE, stamp, dayOf } from './time.js';
 import { problem, problems, safely, onProblem } from './problems.js';
 import { h, both } from './dom.js';
@@ -20,7 +22,9 @@ const nothing = { ...readReply({}), progressAt: 0 };
 
 export const screens = {}; // name: function that gives what to show. Filled by main.js from screens/
 export const parts = { goal: null, voice: null, update: null, log: null, demo: null }; // may be missing: the app goes on without them
-const S = { screen: '', site: '', key: '', call: '', done: null, message: null, undo: '', openedAt: 0, notice: '', outNote: '', outBusy: false, touched: false };
+const S = { screen: '', site: '', key: '', call: '', done: null, undo: '', openedAt: 0, notice: '', outNote: '', outBusy: false, touched: false,
+  tab: '', pad: '', padCall: '', picked: '', telling: false, told: false, report: '' };
+let calls = null; // the phone's recent calls, once asked for
 
 const data = () => state.data || { ...nothing, progressAt: now() };
 /** A line for the "App log" tab. If it fails, nobody waits for it. */
@@ -43,31 +47,46 @@ export const app = {
   girl() {
     const c = app.call, g = app.world.by.get(S.key); if (g) return g;
     const [site, id] = S.key.split('\u0001'), name = c?.name || (S.done?.key === S.key && S.done.name) || id || '';
-    return { key: S.key, site: site || '', id: id || '', name, first: name.split(/\s+/)[0], live: [], numbers: [], momCalls: [], callAgainAt: '', stands: 'new', gone: true };
+    const gone = facts({ site: site || '', id: id || '', name, momCalls: [], numbers: [], history: [] }, now(), data());
+    return { ...gone, name, gone: true };
   },
-  /** The message after a call, or (cold) the one for a family she could not reach. Nothing if a blank in it is not filled yet. */
-  /** The numbers that can be the wrong one: those still in use, and the one named in the call she is changing. */
-  mayBeWrong(g, c) { return g.numbers.filter((n) => !n.wrong || (!!c?.fixes && n.show === c.was?.number)); },
+  /** The message for her family: cold when they never talked. Nothing if a blank in it is not filled yet. */
   messageFor(g, cold) {
     const m = data().messages.find((x) => x.site === g.site); if (!m) return '';
     if (!cold) return m.ready ? (g.madeByHerself ? m.herself : m.parents.replaceAll("your daughter's", W.yours(g))) : '';
     return m.coldReady ? m.cold.replaceAll('{your}', W.yours(g)).replaceAll('{tried}', g.last ? m.tried : '').replace(/ {2,}/g, ' ') : '';
   },
+  sendText: (g) => app.messageFor(g, !g.state.talked) || app.messageFor(g, false),
+  /** The one whose biodata is owed. Nothing holds her up for one that cannot be sent, because the message is not filled in yet. */
+  owed: () => app.world.owed.find((g) => app.sendText(g)),
+  /** The answers offered after this call. */
+  answers(c, g) {
+    const they = c.whoCalled === 'they', of = (names) => names.map((n) => app.resultOf(n));
+    const list = c.ask ? of(['Gave WhatsApp number', 'Did not pick', 'Call back later', 'Not interested', 'Not good profile', 'Wrong number', 'No number given'])
+      : [...data().results, ...of(['They are deciding']), ...(they || g.state.sentDay ? of(['Interested']) : [])];
+    return list.filter((r) => !they || r.does !== 'again'); // when they called, "did not pick" makes no sense
+  },
+  needWho: (c, g) => c.result === 'Call back later' && !['decide', 'after'].includes(g.state.base),
+  get calls() { if (calls === null) { calls = undefined; recentCalls().then((x) => { calls = x; if (S.screen === 'someone') draw(); }); } return calls === undefined ? null : calls; },
+  inDays: (n) => addDays(dayIST(now()), n),
   demo: store.DEMO, demoNote(kind, number) { if (store.DEMO) note(W.demo[kind](number)); },
   seeProfile: (g) => go('profile', { key: g.key, site: '' }), backToQuestions: () => go('questions', { site: '' }),
   voiceUsed: () => log('Voice used', app.call),
-  startCall, change, showMic, clearRemark, save, saveWrong, drop, dropNow, fix, canFix, onward, next, stop, answer, answerOf, savedYes, finishAnswers, openedChat, sent, writeTo, leaveMessage: backFromMessage, notSent, signOut,
+  startCall, change, showMic, clearRemark, save, saveWrong, drop, dropNow, fix, canFix, onward, next, stop, answer, answerOf, savedYes, finishAnswers,
+  openChat, opened, yesSent, notOnWhatsapp, reminded, saveNumber, leaveNumber, tellSon, ownerAct, release, toggleReward, signOut,
   otherTrackers: store.otherTrackers, problems, version: () => window.CALL_DIARY_VERSION || ''
 };
 
 /* ---------- Moving and drawing ---------- */
-const IN_FORM = ['after', 'later', 'dropping', 'which', 'dates'], MAY_FINISH = [...IN_FORM, 'done', 'message', 'sent', 'questions', 'profile'];
+const IN_FORM = ['after', 'later', 'dropping', 'which', 'dates'], MAY_FINISH = [...IN_FORM, 'done', 'send', 'number', 'questions', 'profile'];
+const WHILE_OWED = [...IN_FORM, 'send', 'number', 'signin', 'notice']; // while a biodata is owed, every other page is the biodata page
 function go(screen, x = {}) {
   if (state.ended && !MAY_FINISH.includes(screen)) return sign('ended');
   if (screen !== 'after') { parts.voice?.forget(); S.undo = ''; }
   Object.assign(S, { outNote: '', outBusy: false }, x, { screen });
   if (!IN_FORM.includes(screen)) S.call = '';
-  if (['done', 'message', 'sent'].includes(screen)) store.put('place', { at: now(), screen, site: S.site, key: S.key, done: S.done, message: S.message }); else store.del('place');
+  if (screen !== 'someone') calls = null;
+  if (screen === 'done') store.put('place', { at: now(), screen, site: S.site, key: S.key, done: S.done }); else store.del('place');
   splash(false); $('signin').hidden = true; draw(true);
   const asks = [...document.querySelectorAll('.ask')];
   if (screen === 'questions' && !S.key && asks.some((c) => c.classList.contains('answered'))) asks.find((c) => !c.classList.contains('answered'))?.scrollIntoView({ block: 'start' }); // where she stopped
@@ -85,6 +104,8 @@ function broken() {
 }
 function build() {
   app.world = world();
+  if (S.screen && !WHILE_OWED.includes(S.screen) && app.owed()) { S.screen = 'send'; S.call = ''; }
+  if (S.screen === 'send' && app.owed()) S.key = app.owed().key;
   try { return h('div.page', null, screens[S.screen](app)); } catch (e) { problem('screen ' + S.screen, e); return h('div.page', null, broken()); }
 }
 let movedAt = -1e9, shown = '';
@@ -110,7 +131,7 @@ for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => { fi
 /** News from the network. It never touches a form she is filling in, and waits for a finger that is on the screen. */
 function soon(form) {
   topLine();
-  if (!S.screen || splashOn() || parts.voice?.listening() || S.screen === 'signin' || S.screen === 'notice' || (!form && [...IN_FORM, 'message', 'sent'].includes(S.screen))) return;
+  if (!S.screen || splashOn() || parts.voice?.listening() || S.screen === 'signin' || S.screen === 'notice' || (!form && [...IN_FORM, 'number', 'someone'].includes(S.screen))) return;
   if ((finger > 0 && performance.now() - finger < 5000) || (finger < 0 && performance.now() + finger < 150)) { setTimeout(() => soon(form), 200); return; }
   if (build().outerHTML !== shown) draw();
 }
@@ -122,17 +143,18 @@ function topLine() {
 }
 
 /* ---------- Opening the app ---------- */
-const freshPlace = () => { const p = store.get('place'); return p && Math.abs(now() - p.at) < (p.screen === 'done' ? 10 * MINUTE : 3 * HOUR) ? p : null; };
-/** An unfinished call first, then the questions, then Home. */
+const freshPlace = () => { const p = store.get('place'); return p && Math.abs(now() - p.at) < 10 * MINUTE ? p : null; };
+/** The biodata page first; then an unfinished call, then the questions, then Home. */
 function decide() {
-  const open = sync.openCalls();
+  const open = sync.openCalls(); app.world = world();
+  if (!state.data) return state.ended ? sign('ended') : showNotice(state.trouble || 'offline');
+  if (app.owed()) { S.openedAt = now(); return go('send', { key: app.owed().key, site: '' }); }
   if (open.length) { S.openedAt = now(); return openForm(open[0]); }
   if (state.ended) return sign('ended');
-  if (!state.data) return showNotice(state.trouble || 'offline');
-  const p = freshPlace(), w = world(), g = p && w.by.get(p.key);
-  if (g && ['done', 'message', 'sent'].includes(p.screen) && (p.screen === 'done' || (p.message?.from === 'cold' ? !g.whatsappSentAt : g.biodataOwedCallId === p.message?.callId))) { S.openedAt = p.screen === 'done' ? 0 : now(); return go(p.screen, { site: p.site, key: p.key, done: p.done, message: p.message }); }
+  const p = freshPlace();
+  if (p && app.world.by.has(p.key)) { S.openedAt = 0; return go('done', { site: p.site, key: p.key, done: p.done }); }
   S.openedAt = 0;
-  if (w.toAsk.length || savedYes().length) go('questions', { site: '', key: '' }); else app.home();
+  if ((data().settings.questions && app.world.toAsk.length) || savedYes().length) go('questions', { site: '', key: '' }); else app.home();
 }
 /** Whatever goes wrong while opening, she never stays on the first picture. */
 export async function open() {
@@ -148,7 +170,7 @@ async function opening() {
   await Promise.race([work, pause(!state.data ? 90000 : navigator.onLine === false ? 0 : 4000)]);
   clearTimeout(slow);
   if (S.screen !== 'signin' || !state.ended) decide();
-  if (!await work && !S.touched && ['home', 'questions', 'notice'].includes(S.screen)) decide(); else soon(); // came late: the questions still come first, unless she has begun
+  if (!await work && !S.touched && ['home', 'questions', 'notice', 'send'].includes(S.screen)) decide(); else soon(); // came late: the questions still come first, unless she has begun
 }
 export function begin() {
   parts.log?.when(() => !!state.session && !sync.anythingUnsent());
@@ -164,10 +186,10 @@ export function begin() {
 
 /* ---------- Calls ---------- */
 const openForm = (c) => go('after', { call: c.callId, key: keyOf(c.site, c.girlId), site: c.back || '@again' });
-/** who: we or they. from: girl (her page), list ("They called me") or ask (the opening questions). */
+/** who: we or they. from: girl (her page), list, someone ("Someone called") or ask (the opening questions). */
 function startCall(g, number, who, from) {
   const callId = newId();
-  sync.begin({ callId, site: g.site, girlId: g.id, name: g.name, number, whoCalled: who, from, messaged: !!g.wrote, back: S.site || '@again' });
+  sync.begin({ callId, site: g.site, girlId: g.id, name: g.name, number, whoCalled: who, from, ask: g.state.base === 'ask', back: S.site || '@call' });
   log(who === 'we' ? 'Call started' : 'They called', g);
   setTimeout(() => go('after', { call: callId, key: g.key }), 0); // after this tap has opened the phone
 }
@@ -188,34 +210,39 @@ function clearRemark() {
 function saveWrong(number) { save(number); }
 function save(told) {
   const c = app.call, t = now(), asked = typeof told === 'string'; if (!c?.result || parts.voice?.listening()) return;
-  const { does } = resultOf(data(), c.result), timed = does === 'later';
-  if (timed && missing(c, t)) return draw();
-  const key = keyOf(c.site, c.girlId), before = world().by.get(key), old = c.start && dayOf(c.start) < dayOf(t), at = old ? c.start : t; // left open on an earlier day: it keeps its own day and time
+  const { does } = resultOf(data(), c.result), timed = does === 'later', before = world().by.get(keyOf(c.site, c.girlId));
+  if (timed && missing(c, t, before && app.needWho(c, before))) return draw();
+  const old = c.start && dayOf(c.start) < dayOf(t), at = old ? c.start : t; // left open on an earlier day: it keeps its own day and time
   const unsure = does === 'wrong' && !c.number && before, number = c.number || (asked ? told : '');
-  if (unsure && !asked && app.mayBeWrong(before, c).length > 0) return go('which'); // also with one number: nothing is guessed
-  const was = { result: c.result, number, whoCalled: c.whoCalled, at: stamp(at), savedOn: dayOf(t), date: timed ? c.date : '', clock: timed ? c.clock : '', remark: c.remark.trim() };
+  if (unsure && !asked && before.live.length > 1) return go('which'); // nothing is guessed
+  const num = number || (unsure && before.live.length === 1 ? before.live[0].show : '');
+  const was = { result: c.result, number: num, whoCalled: c.whoCalled, at: stamp(at), savedOn: dayOf(t), date: timed ? c.date : '', clock: timed ? c.clock : '', remark: c.remark.trim(), laterBy: timed ? c.laterBy || '' : '' };
   if (c.fixes) return saveFix(c, was);
   // Written down as a saved call first; only then the open form goes.
-  sync.closeAfter(sync.send('saveCall', c.callId, { callId: c.callId, site: c.site, girlId: c.girlId, number, whoCalled: c.whoCalled, result: c.result, callBackDate: timed ? c.date : '', callBackTime: timed ? c.clock : '', remark: c.remark.trim(), phoneTime: stamp(at) }, old ? { at, late: true } : {}), c.callId);
+  sync.closeAfter(sync.send('saveCall', c.callId, { callId: c.callId, site: c.site, girlId: c.girlId, number: num, whoCalled: c.whoCalled, result: c.result, callBackDate: was.date, callBackTime: was.clock, laterBy: was.laterBy, remark: was.remark, phoneTime: stamp(at) }, old ? { at, late: true } : {}), c.callId);
   log('Result saved: ' + c.result, c);
   wellDone(c, c.callId, was, c.from === 'ask');
 }
 function wellDone(c, callId, was, asking) {
-  const key = keyOf(c.site, c.girlId), g = world().by.get(key), { does } = resultOf(data(), was.result), wrong = does === 'wrong' && !!was.number && !!g;
-  go('done', { key, site: c.back, message: null, done: { callId, was, key, name: g?.name || c.name, biodata: does === 'biodata', asking, other: wrong && !g.allWrong && g.live.length > 0, allWrong: wrong && g.allWrong } });
+  const key = keyOf(c.site, c.girlId); app.world = world();
+  const g = app.world.by.get(key);
+  S.done = { callId, was, key, name: g?.name || c.name, asking, allWrong: g?.stage === 'wrong_number' && was.result === 'Wrong number' };
+  if (app.owed()) return go('send', { key: app.owed().key, site: c.back }); // the biodata page comes before anything else
+  go('done', { key, site: c.back });
 }
 
-/* ---------- "Change this": another result for the last call, on the same day ---------- */
-function canFix(was) { return !!was?.at && (was.savedOn || was.at.slice(0, 10)) === dayOf(now()); }
-/** callId: the saved call. was: what it says now. */
-function fix(g, callId, was) {
-  const id = 'fix-' + callId; log('Change this', g);
-  sync.begin({ callId: id, fixes: callId, was, asking: !!S.done?.asking && S.screen === 'done', site: g.site, girlId: g.id, name: g.name, number: was.whoCalled === 'they' ? '' : was.number, whoCalled: was.whoCalled, from: 'fix', back: S.site || '@again', result: was.result, date: was.date, clock: was.clock, remark: was.remark });
+/* ---------- "Change this": another result for the last call, on the same India-time day ---------- */
+function canFix(last) { return !!last?.at && canChange(last.at, now()); }
+function fix(g) {
+  const last = g.last; if (!canFix(last)) return;
+  const id = 'fix-' + last.id, was = { result: last.result, number: last.number || '', whoCalled: last.who, at: stamp(last.at), savedOn: dayOf(last.at), date: last.date || '', clock: last.clock || '', remark: last.remark || '', laterBy: last.laterBy || '' };
+  log('Change this', g);
+  sync.begin({ callId: id, fixes: last.id, was, asking: !!S.done?.asking && S.screen === 'done', site: g.site, girlId: g.id, name: g.name, number: was.whoCalled === 'they' ? '' : was.number, whoCalled: was.whoCalled, from: 'fix', ask: ['Gave WhatsApp number', 'No number given'].includes(last.result), back: S.site || '@call', result: was.result, date: was.date, clock: was.clock, laterBy: was.laterBy, remark: was.remark });
   go('after', { call: id, key: g.key });
 }
 function saveFix(c, now2) {
   const first = sync.waiting().find((x) => x.id === c.callId)?.data.was || c.was; // changed twice before the first change was sent
-  sync.closeAfter(sync.send('correctCall', c.callId, { callId: c.fixes, site: c.site, girlId: c.girlId, number: now2.number, was: first, result: now2.result, callBackDate: now2.date, callBackTime: now2.clock, remark: now2.remark }), c.callId);
+  sync.closeAfter(sync.send('correctCall', c.callId, { callId: c.fixes, site: c.site, girlId: c.girlId, number: now2.number, whoCalled: c.whoCalled, was: first, changedAt: stamp(now()), result: now2.result, callBackDate: now2.date, callBackTime: now2.clock, laterBy: now2.laterBy, remark: now2.remark }), c.callId);
   log('Result changed to: ' + now2.result, c);
   wellDone(c, c.fixes, { ...now2, at: c.was.at, savedOn: c.was.savedOn }, !!c.asking);
 }
@@ -238,22 +265,26 @@ function dropNow() {
 
 /* ---------- What comes next ---------- */
 /** Questions that were due when she opened the app, but had to wait for an unfinished call. */
-const stillToAsk = () => S.openedAt > 0 && world().toAsk.some((g) => g.order < S.openedAt && g.key !== S.key); // not the girl she has just finished with
+const stillToAsk = () => S.openedAt > 0 && data().settings.questions && world().toAsk.some((g) => g.todo.due < S.openedAt && g.key !== S.key);
 /** What "Well done" offers: family (another open call), number, girl or home; and whether "Go home" stands beside it. */
 function next() {
   const w = app.world, d = S.done || {}, free = w.goal.reached || !app.goalOn;
   if (sync.openCalls().length) return { what: 'family' };
-  const g = d.other ? w.by.get(S.key) : w.left.find((x) => x.key !== S.key);
-  return g && (free || !d.asking) ? { what: d.other ? 'number' : 'girl', girl: g, home: free } : { what: 'home' };
+  const same = w.by.get(S.key);
+  if (same?.state.dial && same.todo.type === 'call') return { what: 'number', girl: same, home: false }; // no Home while another number is left to try
+  const g = w.left.find((x) => x.key !== S.key);
+  return g && (free || !d.asking) ? { what: 'girl', girl: g, home: free } : { what: 'home' };
 }
-/** Goes on after a call or a message, also when the goal is met. "chosen": she pressed the button for it; otherwise the opening questions end at Home. */
+/** Goes on after a call or a message. "chosen": she pressed the button for it; otherwise the opening questions end at Home. */
 function onward(chosen) {
+  app.world = world();
+  if (app.owed()) return go('send', { key: app.owed().key });
   const open = sync.openCalls();
   if (open.length) return openForm(open[0]);
   if (stillToAsk()) return go('questions', { site: '', key: '' });
-  app.world = world(); const n = next();
+  const n = next();
   if (!n.girl || (!chosen && S.done?.asking)) return app.home();
-  go('girl', { key: n.girl.key, site: n.what === 'number' && !S.site.startsWith('@called') ? S.site : n.girl.again ? '@again' : n.girl.site });
+  go('girl', { key: n.girl.key, site: '@call' });
 }
 function stop() { if (stillToAsk()) go('questions', { site: '', key: '' }); else app.home(); }
 
@@ -272,28 +303,51 @@ function answer(g, v) { const all = answers(); all[g.key] = { v, at: now(), id: 
 function finishAnswers(cards) {
   const all = answers(), no = cards.filter((c) => all[c.key]?.v === 'no');
   const place = (a) => cards.findIndex((c) => c.key === a.key), yes = savedYes().sort((a, z) => place(a) - place(z));
-  yes.forEach((a, i) => sync.begin({ callId: a.id, start: now() + i, site: a.site, girlId: a.girlId, name: a.name, number: '', whoCalled: 'they', from: 'ask', messaged: !!world().by.get(a.key)?.wrote, back: '@again' }));
+  yes.forEach((a, i) => sync.begin({ callId: a.id, start: now() + i, site: a.site, girlId: a.girlId, name: a.name, number: '', whoCalled: 'they', from: 'ask', back: '@call' }));
   for (const c of cards) if (all[c.key]) log(all[c.key].v === 'yes' ? 'Opening page: Yes' : 'Opening page: No', c);
   for (let i = 0; i < no.length; i += 200) sync.send('answerNo', newId(), { girls: no.slice(i, i + 200).map((c) => ({ site: c.site, girlId: c.id, at: all[c.key].at })) });
   store.del('answers'); S.openedAt = 0; S.done = { asking: true };
   onward();
 }
 
-/* ---------- WhatsApp messages ---------- */
-// S.message.from: done (just after a call), owed (from the reminder on Home), or cold (a family she could not reach).
-/** The message for a family she could not reach. number: the one she pressed, if any. */
-function writeTo(g, number = '') { S.done = { asking: false }; go('message', { key: g.key, message: { from: 'cold', id: newId(), number } }); }
-function openedChat() { log('Message opened', app.girl()); setTimeout(() => go('sent'), 0); }
-/** "No, not sent": the same as leaving. */
-function notSent() { log('Not sent', app.girl()); if (S.message?.from === 'done' && S.done) S.done = { ...S.done, answered: true }; backFromMessage(); }
-/** Leaving without sending. A biodata that is owed stays on Home as a reminder. */
-function backFromMessage() { const from = S.message?.from; if (from === 'done') go('done'); else if (from === 'owed') go('list', { site: '@owed' }); else go('girl'); }
-function sent() {
-  const m = S.message, g = app.girl(); log('Marked as sent', g);
-  if (m.from === 'cold') sync.send('whatsappSent', m.id, { site: g.site, girlId: g.id, at: now() }); else sync.send('messageSent', 'sent-' + m.callId, { callId: m.callId });
-  if (m.from !== 'owed') return onward();
-  if (world().owed.length) go('list', { site: '@owed' }); else app.home();
+/* ---------- WhatsApp: the biodata and the reminder ---------- */
+/** The number whose chat she opened and has not yet answered for. Kept on the phone, so that the app opens on the question again. */
+function opened(g) { const x = store.get('sending'); return x?.key === g.key ? g.live.find((n) => n.dial === x.dial && !n.noWa && (g.todo.type !== 'send' || !n.sent)) : undefined; }
+function openChat(g, n) { app.demoNote('message', n.show); store.put('sending', { key: g.key, dial: n.dial }); log('Message opened', g); setTimeout(draw, 0); }
+/** One thing that happened, saved like a call: on the phone first, then sent until the helper has it. */
+const happened = (g, event, extra) => sync.send('event', newId(), { site: g.site, girlId: g.id, event, ...extra });
+/** After "Yes, sent": the next one owed, else "Well done" for this one (also after the app was closed in between). */
+function afterSend(g) {
+  store.del('sending'); app.world = world(); if (app.owed()) return go('send', { key: app.owed().key });
+  const c = g.last, done = S.done?.key === g.key ? S.done : { callId: c?.id || '', key: g.key, name: g.name, asking: false, was: c ? { result: c.result, number: c.number, whoCalled: c.who, at: stamp(c.at), savedOn: dayOf(c.at), date: c.date, clock: c.clock, remark: c.remark } : null };
+  go('done', { key: g.key, done });
 }
+function yesSent(g, n) { log('Marked as sent', g); happened(g, { t: 'sent', dial: n.dial, callId: g.last?.id || '' }); afterSend(g); }
+function notOnWhatsapp(g, n) {
+  log('Not on WhatsApp', g); happened(g, { t: 'noWa', dial: n.dial }); store.del('sending'); app.world = world();
+  if (app.owed()) return go('send', { key: app.owed().key });
+  go('girl', { key: g.key }); // only a call for another number is left, or it is with the owner now
+}
+function reminded(g) { log('Reminder sent', g); happened(g, { t: 'reminder' }); store.del('sending'); go('girl'); }
+function leaveNumber() { if (S.padCall) return go('after', { call: S.padCall }); go(app.owed() ? 'send' : 'girl'); }
+function saveNumber(read) {
+  const g = app.girl(); if (!read || g.gone) return;
+  if (S.padCall) { // the call on which they gave it
+    const c = sync.openCall(S.padCall); if (!c) return onward();
+    sync.closeAfter(sync.send('saveCall', c.callId, { callId: c.callId, site: c.site, girlId: c.girlId, number: c.number, whoCalled: c.whoCalled, result: c.result, callBackDate: '', callBackTime: '', remark: c.remark.trim(), phoneTime: stamp(now()) }), c.callId);
+    S.done = { callId: c.callId, key: g.key, name: g.name, asking: false, was: { result: c.result, number: c.number, whoCalled: c.whoCalled, at: stamp(now()), savedOn: dayOf(now()), date: '', clock: '', remark: c.remark.trim() } };
+  }
+  log('New number saved', g); happened(g, { t: 'number', dial: read.dial, show: read.show }); S.pad = ''; S.padCall = ''; app.world = world();
+  go(app.owed() ? 'send' : 'girl', { key: g.key });
+}
+
+/* ---------- "Someone called", when none of her profiles fits ---------- */
+function tellSon() { const text = (S.report || '').trim(); if (!text || parts.voice?.listening()) return; sync.send('event', newId(), { site: '', girlId: '', event: { t: 'report', remark: text } }); S.report = ''; go('someone', { telling: false, told: true }); }
+
+/* ---------- The owner ---------- */
+function ownerAct(g, what) { happened(g, { t: 'owner', ...what }); draw(); }
+function release(x) { sync.send('event', newId(), { site: x.site, girlId: x.id, event: { t: 'release' } }); draw(); sync.pump().then(sync.refresh).then(() => soon()); }
+function toggleReward() { const on = !data().settings.goal; sync.send('event', newId(), { site: '', girlId: '', event: { t: 'reward', act: on ? 'On' : 'Off' } }); if (state.data) state.data.settings = { ...state.data.settings, goal: on }; draw(); }
 
 /* ---------- Signing out ---------- */
 async function signOut() {
@@ -323,6 +377,7 @@ sync.on('won', (day) => {
 store.onOther((what, gone) => { // another window of the app on this phone
   if (what === 'session') { const s = store.getShared('session'); if ((s?.s || '') === state.session) return; if (!s && IN_FORM.includes(S.screen)) sync.sessionOver(); else location.reload(); return; }
   if (what === 'lists' && !gone) state.data = sync.keptLists() || state.data;
+  if (what === 'sending' && S.screen === 'send') return draw();
   if (S.call && what === 'call.' + S.call && gone && IN_FORM.includes(S.screen)) { parts.voice?.forget(); return decide(); }
   soon();
 });
@@ -346,7 +401,7 @@ addEventListener('offline', () => { state.trouble = 'offline'; soon(); });
 setInterval(() => {
   if (document.hidden) return;
   if (navigator.onLine !== false) sync.endOld();
-  soon(); if (state.session && ['home', 'list'].includes(S.screen) && Date.now() - (state.loadedAt || 0) > 5 * MINUTE) sync.refresh().then(() => soon()); // what he changed in the tracker comes by itself
+  soon(); if (state.session && ['home', 'list', 'send', 'owner'].includes(S.screen) && Date.now() - (state.loadedAt || 0) > 5 * MINUTE) sync.refresh().then(() => soon()); // what he changed in the tracker comes by itself
 }, 20000); setInterval(topLine, 3000); // time passes: due calls, the goal time, midnight
 
 // The phone's own Back button: one step back in the lists; no way past a question or an open call.
@@ -358,6 +413,6 @@ function guardBack() {
 addEventListener('popstate', () => {
   if (stepping) { stepping = false; guardBack(); return; }
   if (history.state?.inApp) return;
-  const back = { girl: () => go('list'), profile: app.backToQuestions, message: backFromMessage, signout: () => go('details'), list: app.home, details: app.home, later: () => go('after'), dropping: () => go('after'), which: () => go('after'), dates: () => go('later') }[S.screen];
+  const back = { girl: () => go('list'), profile: app.backToQuestions, send: () => draw(), number: leaveNumber, remind: () => go('girl'), someone: app.home, owner: app.home, signout: () => go('details'), list: app.home, details: app.home, later: () => go('after'), dropping: () => go('after'), which: () => go('after'), dates: () => go('later') }[S.screen];
   if (back) back(); else if (S.screen && S.screen !== 'signin') guardBack();
 });

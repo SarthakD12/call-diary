@@ -1,9 +1,4 @@
-/* Colours and sizes. Change them here; everything else follows. */
-:root{
-  --page:#fbf4f6; --ink:#2a1019; --soft:#6b4a56; --white:#fff;
-  --plum:#6d1a3f; --pink:#f0dbe3; --line:#e3c6d0; --edge:#a87b8b; --edge-dark:#8d5a6b;
-  --yellow:#f7b52c; --amber:#fde2a6; --amber-ink:#5a3000;
-  --green:#0b6b4f; --mint:#d5ebe2; --mint-ink:#07402f;
-  --red:#b3261e; --off:#dccbd1; --off-ink:#4a2c37; --focus:#1a5fd0; --hearing:#f59a8c;
-  --round:18px; --gap:12px; --tap:48px; --wide:430px;
-}
+/* All colours and the common sizes. Change them here. */
+:root{--page:#fff7f1;--ink:#3b2a24;--soft:#6f5a52;--plum:#a8461b;--white:#fff;--green:#197a5c;--mint:#e2f3ec;--mint-ink:#0f4f3b;--yellow:#f7b52c;--amber:#ffedc2;--amber-ink:#5c3d00;
+  --pink:#ffe9dc;--red:#ad3a2a;--edge:#e9bfa6;--edge-dark:#c98f70;--line:#f3d3c0;--off:#f1e6e0;--off-ink:#6f5a52;--focus:#1a5fd0;--hearing:#ffd873;
+  --round:18px;--gap:12px;--tap:48px;--wide:34rem}

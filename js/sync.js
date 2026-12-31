@@ -3,7 +3,7 @@
 import * as store from './store.js';
 import { ask, now, setSession, whyNoAnswer, patience } from './helper.js';
 import { readReply, readGirl, readProgress } from './reply.js';
-import { keyOf, withWaiting } from './rules.js';
+import { keyOf, apply } from './rules.js';
 import { msOf } from './time.js';
 
 export const state = {
@@ -49,7 +49,7 @@ export function openCalls() {
   return store.all('call.').filter((c) => c.callId && c.site && c.girlId && !over(c, waits)).sort((a, b) => a.start - b.start);
 }
 const unsent = (c) => c.step > Math.max(c.sent, c.refused || 0) && !c.fixes; // a correction is only on this phone until it is saved
-export function begin(call) { if (openCall(call.callId)) return; store.keep('call.' + call.callId, { start: now(), step: 1, sent: 0, result: '', date: '', clock: '', remark: '', ...call }); pump(); }
+export function begin(call) { if (openCall(call.callId)) return; store.keep('call.' + call.callId, { start: now(), step: 1, sent: 0, result: '', laterBy: '', date: '', clock: '', remark: '', ...call }); pump(); }
 /** Every change is on the phone at once, and in the tracker a little later. */
 export function change(id, patch) {
   const c = openCall(id); if (!c) return;
@@ -108,12 +108,14 @@ async function sendItem(item) {
   // Then the call keeps the time she saved it; otherwise the helper's own time is right.
   const waited = item.late === true || item.page !== page || performance.now() - item.tick > 60000 || Date.now() - item.t > 60000;
   const ago = (at) => Math.max(0, Math.round((now() - at) / 1000));
-  const r = await ask(item.what, item.what === 'whatsappSent' ? { answerId: item.id, site: d.site, girlId: d.girlId, secondsAgo: ago(d.at) } : item.what === 'answerNo' ? { answerId: item.id, girls: d.girls.map((g) => ({ site: g.site, girlId: g.girlId, secondsAgo: ago(g.at) })) } : item.what === 'saveCall' && waited ? { ...d, waited } : d);
-  if (r.ok) { landed++; arrived(item, r); const c = openCall(item.id); if (c && (!c.fixes || item.at >= c.start)) close(item.id); const x = store.get(key); if (x && x.t === item.t && x.n === item.n) store.del(key); return r; } // unless she has changed it again meanwhile
+  const r = await ask(item.what, item.what === 'event' ? { ...d, eventId: item.id, secondsAgo: ago(item.at) } : item.what === 'whatsappSent' ? { answerId: item.id, site: d.site, girlId: d.girlId, secondsAgo: ago(d.at) } : item.what === 'answerNo' ? { answerId: item.id, girls: d.girls.map((g) => ({ site: g.site, girlId: g.girlId, secondsAgo: ago(g.at) })) } : item.what === 'saveCall' && waited ? { ...d, waited } : d);
+  if (r.ok) { landed++; arrived(item, r); const c = item.what === 'event' ? null : openCall(item.id); if (c && (!c.fixes || item.at >= c.start)) close(item.id); const x = store.get(key); if (x && x.t === item.t && x.n === item.n) store.del(key); return r; } // unless she has changed it again meanwhile
   if (r.code === 'NET' || r.code === 'SLOW' || r.code === 'SIGN_IN') { for (const { late, ...x } of waiting()) if (!late) store.keep('out.' + x.id, { ...x, late: true }); return r; } // the ones behind it wait too
+  // An owner's release or switch that is refused is not tried for ever: the next load shows how things stand.
+  if (item.what === 'event' && ['release', 'reward'].includes(d.event.t) && r.code === 'BAD_REQUEST') { store.del(key); return { ...r, dropped: true }; }
   // A call she noted is never thrown away. A note about a call that is no longer in the tracker has nowhere to go.
   const misses = (item.misses || 0) + (r.code === 'NOT_FOUND' ? 1 : 0);
-  if (!['saveCall', 'correctCall'].includes(item.what) && (r.code === 'BAD_REQUEST' || (misses > 3 && item.what !== 'whatsappSent'))) { store.del(key); return { ...r, dropped: true }; }
+  if (!['saveCall', 'correctCall', 'event'].includes(item.what) && (r.code === 'BAD_REQUEST' || (misses > 3 && item.what !== 'whatsappSent'))) { store.del(key); return { ...r, dropped: true }; }
   const still = store.get(key); if (still && (still.t !== item.t || still.n !== item.n)) return r; // she has changed it again meanwhile: the newer one stays
   store.keep(key, { ...item, late: true, misses, err: r.retry ? '' : r.code + (r.detail ? ': ' + r.detail : '') });
   return r;
@@ -138,7 +140,10 @@ function arrived(item, r) {
   if (data) {
     const key = keyOf(d.site, d.girlId), girl = r.girl ? readGirl(r.girl) : null;
     const call = item.what === 'saveCall', saved = data.savedCalls || [], known = call && saved.includes(d.callId); // only when these lists have the call already: it counts once
-    data.girls = data.girls.map((g) => girl && keyOf(g.site, g.id) === key ? girl : known ? g : withWaiting(g, item, data));
+    data.girls = data.girls.map((g) => girl && keyOf(g.site, g.id) === key ? girl : known ? g : { ...g, history: apply(g.history, item, g) });
+    if (r.held) data.held = r.held;
+    if (d.event?.t === 'release') data.held = (data.held || []).filter((x) => keyOf(x.site, x.id) !== key);
+    if (d.event?.t === 'reward') data.settings = { ...data.settings, goal: d.event.act === 'On' };
     if (call && !known) data.savedCalls = [...saved, d.callId];
     if (r.progress) { data.progress = readProgress(r.progress); data.progressAt = now(); }
     keepLists();
@@ -147,7 +152,7 @@ function arrived(item, r) {
   if (r.alreadySaved && r.sameDetails === false) say('second'); else if (r.wonNow) say('won', r.wonOn);
 }
 // Raise FORMAT when the kept lists change their shape: old copies are then left alone and asked for again.
-const FORMAT = 1;
+const FORMAT = 2;
 const keepLists = () => { if (!state.ended) store.put('lists', { ...state.data, format: FORMAT }); };
 export const keptLists = () => { const x = store.get('lists'); return x?.format === FORMAT ? { ...x, savedCalls: Array.isArray(x.savedCalls) ? x.savedCalls : [] } : null; }; // lists kept by version 1 or 2 have no savedCalls
 
@@ -177,7 +182,7 @@ async function load() {
     if (over.has(u.callId) || (c && (c.step >= u.step || say('inForm', u.callId)))) continue;
     const g = data.girls.find((x) => x.site === u.site && x.id === u.girlId), they = u.whoCalled === 'they';
     store.keep('call.' + u.callId, { callId: u.callId, site: u.site, girlId: u.girlId, name: g?.name || u.girlId, number: String(u.number || ''), whoCalled: they ? 'they' : 'we', from: they ? 'ask' : 'girl', back: '@again',
-      start: msOf(u.startedAt) || now(), step: +u.step || 1, sent: +u.step || 1, tried: true, result: String(u.result || ''), date: String(u.callBackDate || ''), clock: String(u.callBackTime || ''), remark: String(u.remark || '') });
+      start: msOf(u.startedAt) || now(), step: +u.step || 1, sent: +u.step || 1, tried: true, result: String(u.result || ''), laterBy: '', date: String(u.callBackDate || ''), clock: String(u.callBackTime || ''), remark: String(u.remark || '') });
   }
   let lost = false;
   for (const [id, step] of known) if (openCall(id)?.step === step && !there.some((u) => u.callId === id)) { store.keep('call.' + id, { ...openCall(id), sent: 0 }); lost = true; }

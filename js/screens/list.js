@@ -1,31 +1,21 @@
-// One list of girls: a site, "Call again", "They called me", "Finished", or "Biodata still to send". S.site says which.
-import { h, icon, slash, both, beside } from '../dom.js';
+// One list: everyone to call, a site (to call, waiting, closed), reminders, or every profile for a call that came in.
+import { h, icon, slash } from '../dom.js';
 import { W } from '../words.js';
 import { safely } from '../problems.js';
 import { backButton, stands } from './shared.js';
 
 export function show(app) {
   const w = app.world, { site } = app.S;
-  const kinds = {
-    '@again': { title: W.listAgain, girls: w.again, open: (g) => app.go('girl', { key: g.key }) },
-    '@called': { title: W.listCalled, girls: w.everCalled, open: (g) => app.startCall(g, '', 'they', 'list'), past: true },
-    '@owed': { title: slash(W.owed), girls: w.owed, open: (g) => app.go('message', { key: g.key, message: { callId: g.biodataOwedCallId, from: 'owed' } }), past: true },
-    '@finished': { title: slash(W.finished), girls: w.finished, open: (g) => app.go('girl', { key: g.key }), past: true }
-  };
-  const mixed = Object.hasOwn(kinds, site), kind = mixed ? kinds[site] : { title: site, girls: [...w.left, ...w.later].filter((g) => g.site === site), open: (g) => app.go('girl', { key: g.key }) };
-  const row = (g) => {
-    const about = [W.years(g.age), g.city].filter(Boolean).join(', '), line = h('button.row', { onclick: () => kind.open(g) },
-      h('div.grow', null, h('div.t24', null, g.name), h('div.t18.plain', null, about + (mixed ? (about ? '; ' : '') + g.site : '')), stands(app, g, kind.past)), icon('go'));
-    return g.writeNow && !kind.past ? h('div.row-more', null, line, h('button.btn.green', { onclick: () => app.writeTo(g) }, beside(icon('chat', 30), both(W.sendWhatsapp)))) : line;
-  };
-  return [
-    h('div.top', null, backButton(app.home), h('h1.t26', null, kind.title)),
-    site === '@called' && h('div.t20', null, h('b', null, W.whoCalled[0]), h('br'), W.whoCalled[1]),
-    site === '@called' && kind.girls.length > 0 && h('h2', null, slash(W.recent)),
-    h('div.rows', null, kind.girls.map((g) => safely('girl ' + g.site, () => row(g))),
-      !kind.girls.length && site !== '@called' && h('div.white-box.center', null, h('b', null, W.empty[0]), h('br'), W.empty[1])),
-    // A family can call before she ever called them: every girl is here, site by site.
-    site === '@called' && [h('h2', null, slash(W.allProfiles)), app.data.sites.map((s) => ({ s, girls: w.everyone.filter((g) => g.site === s.site) })).filter((x) => x.girls.length)
-      .map(({ s, girls }) => h('div.rows.group', null, h('h2', null, s.site), girls.map((g) => safely('girl ' + g.site, () => row(g)))))]
-  ];
+  const row = (g, open, mixed) => h('button.row', { onclick: open || (() => app.go('girl', { key: g.key })) },
+    h('div.grow', null, h('div.t24', null, g.name), h('div.t18.plain', null, [W.years(g.age), g.city, mixed && g.site].filter(Boolean).join(', ')), stands(app, g)), icon('go'));
+  const rows = (girls, open, mixed) => girls.map((g) => safely('girl ' + g.site, () => row(g, open && (() => open(g)), mixed)));
+  const none = h('div.white-box.center', null, h('b', null, W.empty[0]), h('br'), W.empty[1]);
+  const top = (title) => h('div.top', null, backButton(app.home), h('h1.t26', null, title));
+  if (site === '@call') return [top(slash(W.listCall)), h('div.rows', null, rows(w.left, null, true), !w.left.length && none)];
+  if (site === '@remind') return [top(slash(W.listRemind)), h('div.rows', null, rows(w.remind, (g) => app.go('remind', { key: g.key }), true), !w.remind.length && none)];
+  // A family can call although nothing is due: every profile is here, site by site.
+  if (site === '@called') return [top(W.listCalled), app.data.sites.map((s) => ({ s, girls: w.everyone.filter((g) => g.site === s.site) })).filter((x) => x.girls.length)
+    .map(({ s, girls }) => h('div.rows.group', null, h('h2', null, s.site), rows(girls, (g) => app.startCall(g, '', 'they', 'list'))))];
+  const here = (list) => list.filter((g) => g.site === site), groups = [['call', here(w.left)], ['wait', here([...w.toAsk, ...w.remind, ...w.later])], ['closed', here(w.finished)]].filter(([, girls]) => girls.length);
+  return [top(site), groups.map(([name, girls]) => h('div.rows.group', null, h('h2', null, slash(W.inSite[name])), rows(girls))), !groups.length && none];
 }

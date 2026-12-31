@@ -1,0 +1,34 @@
+// "Someone called": she taps the call in the phone's list (when the app has one), or picks the name.
+import { h, both, slash, icon, beside } from '../dom.js';
+import { W, dateWords } from '../words.js';
+import { whose } from '../calls.js';
+import { clock12, clockOf, dayOf } from '../time.js';
+import { backButton, about } from './shared.js';
+
+export function show(app) {
+  const S = app.S, w = app.world;
+  const top = (back, words) => [h('div.top', null, backButton(back)), h('h1.t28', null, both(words))];
+  if (S.told) return [top(app.home, W.tell), h('div.mint-box', null, W.told)];
+  if (S.telling) {
+    const box = h('textarea.words', { id: 'report', maxlength: 2000, 'aria-label': slash(W.tell), placeholder: W.tellHint, value: S.report || '', oninput: () => { S.report = box.value; } });
+    const form = { words: () => S.report || '', write: (text) => { S.report = text; const b = document.getElementById('report'); if (b) b.value = text; }, done: () => app.draw(), changed: () => {}, used: app.voiceUsed };
+    return [top(() => app.go('someone', { telling: false }), W.tell), box, app.voiceOn && app.voice && app.voice.show(form), h('button.btn.big.green', { id: 'tell', onclick: app.tellSon }, slash(W.tellSend))];
+  }
+  if (S.picked) {
+    const girls = whose(w.everyone, S.picked);
+    return [top(() => app.go('someone', { picked: '' }), girls.length > 1 ? W.whichOne : W.isHer),
+      girls.map((g) => [about(app, g), h('button.btn.big.green.yesher', { onclick: () => app.startCall(g, g.numbers.find((n) => n.dial === S.picked).show, 'they', 'someone') }, both(W.yesHer))])];
+  }
+  return [
+    top(app.home, W.pickCall),
+    app.calls === null && h('div.t20', null, slash(W.opening)),
+    app.calls && !app.calls.length && h('div.white-box', null, h('b', null, W.callsNone[0]), h('div.en', null, W.callsNone[1])),
+    h('div.rows', null, (app.calls || []).map((c) => {
+      const girls = whose(w.everyone, c.dial);
+      return h('button.row.recent', { onclick: () => app.go('someone', girls.length ? { picked: c.dial } : { telling: true }) },
+        h('div.grow', null, h('div.t24', null, girls.map((g) => g.name).join(', ') || c.name || c.dial), h('div.t18.plain', null, girls[0]?.numbers.find((n) => n.dial === c.dial)?.show || c.dial, h('br'), slash(dateWords(dayOf(c.at))), ', ', clock12(clockOf(c.at)), ' · ', slash(W.inType[c.type] || W.inType.in))), icon('go'));
+    })),
+    h('button.btn.line', { id: 'byname', onclick: () => app.go('list', { site: '@called' }) }, beside(icon('came', 30), both(W.allProfiles))),
+    h('button.btn.small.line-dark', { id: 'notlisted', onclick: () => app.go('someone', { telling: true }) }, both(W.notListed))
+  ];
+}

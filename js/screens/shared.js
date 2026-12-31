@@ -6,10 +6,11 @@ import { typed } from '../rules.js';
 export const backButton = (onclick) => h('button.back', { onclick }, beside(icon('back'), slash(W.back)));
 export const amberBox = (words, big = 't20') => h('div.amber-box', { class: big }, h('b', null, words[0]), h('div.t18', null, words[1]));
 
-/** Where she stands, short, with the picture of the last result. */
+/** Where she stands, short, with a picture. past: the last thing that happened instead. */
 export function stands(app, g, past) {
-  const words = past ? W.lastCall(g, app.world, app.data) : W.tag(g, app.world, app.data), pic = g.wrote || (g.writeNow && !past) ? 'chat' : g.last ? app.resultOf(g.last.result).icon || 'call' : 'call';
-  const colour = g.stands === 'new' ? 'mint' : ['hold', 'wrote', 'there', 'done'].includes(g.stands) ? 'pink' : 'amber';
+  const words = past ? W.lastCall(g, app.world, app.data) : W.tag(g, app.world, app.data), closed = g.todo.type === '';
+  const pic = g.stage === 'send' || g.stage === 'waiting' ? 'chat' : g.last ? app.resultOf(g.last.result).icon || 'call' : 'call';
+  const colour = g.stage === 'new' ? 'mint' : closed || g.todo.type === 'wait' ? 'pink' : 'amber';
   return h('div.stands', { class: colour }, icon(pic, 26), h('div', null, h('b', null, words[0]), h('div', null, words[1])));
 }
 
@@ -26,15 +27,14 @@ const FACTS = [
   ['siblings', (g) => g.siblings],
   ['status', (g) => W.status(g.status)],
   ['note', (g) => g.last?.remark || ''],
-  ['earlier', (g) => (g.last ? typed(g) : g.momCalls).map(inWords).join('\n')], // what was typed by hand is always shown
-  ['same', (g) => g.same.map((x) => x.name + ', ' + x.site).join('\n')]
+  ['earlier', (g) => (g.last ? typed(g) : g.momCalls).map(inWords).join('\n')] // what was typed by hand is always shown
 ];
 /** Who and which number this is about, on every step after a call. */
 export function about(app, g, number) {
   const n = g.numbers.find((x) => x.show === number);
   return h('div.about', null, h('b', null, g.name), `, ${g.site}`, number && [h('br'), number + (n?.note ? ` (${n.note})` : '')]);
 }
-export const nameLine = (g) => h('div.top.apart', null, h('h1.t29', null, g.name), g.looks && h('div.looks', null, g.looks));
+export const nameLine = (g) => h('div.top.apart', null, h('h1.t29', null, g.name));
 /** Everything about her except her name and the buttons to call. */
 export function profile(app, g) {
   const facts = FACTS.map(([k, get]) => [W.facts[k], get(g)]).filter(([, v]) => v);

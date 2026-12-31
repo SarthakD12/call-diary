@@ -1,7 +1,8 @@
 // Every word the app shows. Pairs are [Hindi, English]. Change words here and nowhere else.
-import { dayOf, msOf, weekday, clock12, clockShort, DAY } from './time.js';
+import { dayOf, msOf, weekday, clock12, clockOf, clockShort, DAY } from './time.js';
+import { atIST } from './flow.js';
 import { resultOf } from './reply.js';
-import { noRequests } from './rules.js';
+import { noRequests, typed } from './rules.js';
 
 /** Who the family is, by who made the profile: herself, her parents, a brother or sister, or someone else. */
 const maker = (g) => g.madeByHerself ? 'self' : !g.madeBy || /parent|father|mother|guardian/i.test(g.madeBy) ? 'parents' : /brother|sister|sibling/i.test(g.madeBy) ? 'sister' : 'family';
@@ -33,7 +34,8 @@ export const inWords = (text) => text.replace(/\b(0?[1-9]|[12]\d|3[01])[-/](0?[1
 const HAPPENED = {
   'Did not pick': (hi, en) => [`${hi} नहीं उठाया`, `No answer ${en}`], 'Call back later': (hi, en) => [`${hi} बात हुई, बाद में कॉल करने को कहा`, `${start(en)} they said call later`],
   'Share biodata': (hi, en) => [`${hi} बायोडाटा माँगा`, `Asked for biodata ${en}`], 'Not interested': (hi, en) => [`${hi} उन्होंने मना किया`, `Said no ${en}`],
-  'Not good profile': (hi, en) => [`${hi} हमें रिश्ता ठीक नहीं लगा`, `Not right for us ${en}`], 'Wrong number': (hi, en) => [`${hi} गलत नंबर निकला`, `Wrong number ${en}`]
+  'Not good profile': (hi, en) => [`${hi} हमें रिश्ता ठीक नहीं लगा`, `Not right for us ${en}`], 'Wrong number': (hi, en) => [`${hi} गलत नंबर निकला`, `Wrong number ${en}`],
+  'They are deciding': (hi, en) => [`${hi} बात हुई, वो सोच रहे हैं`, `${start(en)} they were deciding`], 'Interested': (hi, en) => [`${hi} रिश्ता पसंद बताया`, `Interested ${en}`]
 };
 /** "बायोडाटा भेजें / Share biodata" */
 export const said = (data, name) => { const { hindi } = resultOf(data, name); return hindi ? hindi + ' / ' + name : name; };
@@ -61,35 +63,45 @@ export const W = {
   noGirls: ['अभी कॉल करने के लिए कोई नहीं है', 'No girls to call right now'], noGirlsYet: ['नई प्रोफ़ाइल आने पर यहाँ अपने आप दिखेंगी।', 'New profiles will show here by themselves.'],
   nobodyNow: ['अभी किसी को कॉल नहीं करना है', 'No one to call right now'], nobody: ['अभी कॉल करने के लिए कोई प्रोफ़ाइल नहीं है', 'There are no profiles to call yet'],
   details: ['ऐप की जानकारी', 'App details'], finished: ['जिनसे बात पूरी हुई', 'Finished'],
-  siteNote(site, again, fresh, later) {
-    const wait = later ? `\n${later} बाद में / later` : '';
+  siteNote(site, call, later) {
     if (site.problem) return 'अपने बेटे को बताएँ\nNeeds a fix, tell your son';
-    if (again + fresh) return 'कॉल बाकी / left' + (again ? `\n${again} फिर से / call again` : '') + (fresh ? `\n${fresh} नई / new` : '') + wait;
-    if (site.count) return (later ? 'अभी कोई नहीं / None now' : 'सब हो गया / All done') + wait;
-    return site.hidden ? `${site.hidden === 1 ? '1 का नंबर छिपा है' : site.hidden + ' के नंबर छिपे हैं'}\n${site.hidden} ${site.hidden === 1 ? 'number' : 'numbers'} hidden` : 'अभी कोई नहीं / No one yet';
+    if (call) return 'कॉल करें\nto call';
+    if (later) return `अभी कोई नहीं\nnone now\n${later} इंतज़ार / waiting`;
+    return site.hidden ? `${site.hidden === 1 ? '1 का नंबर छिपा है' : site.hidden + ' के नंबर छिपे हैं'}\n${site.hidden} ${site.hidden === 1 ? 'number' : 'numbers'} hidden` : 'अभी कोई नहीं\nnone now';
   },
 
   // Lists
-  listAgain: 'फिर से कॉल / Call again', listCalled: 'फ़ोन आया था / They called', allProfiles: ['सभी प्रोफ़ाइल', 'All profiles'], recent: ['हाल की कॉल', 'Recent calls'], whoCalled: ['किसका फ़ोन आया था?', 'Who called you?'], empty: ['यहाँ कोई कॉल बाकी नहीं', 'No calls left here'],
-  /** What to do about her now, or what happened last. */
+  listCall: ['कॉल करें', 'To call'], listRemind: ['याद दिलाना है', 'Send a reminder'], listCalled: 'फ़ोन आया था / They called', allProfiles: ['सभी प्रोफ़ाइल', 'All profiles'], empty: ['यहाँ कोई नहीं', 'Nobody here'],
+  inSite: { call: ['कॉल करें', 'To call'], wait: ['इंतज़ार', 'Waiting'], closed: ['पूरी हुई', 'Closed'] },
+  someone: ['किसी का फ़ोन आया था?', 'Did someone call you?'], questionsCard: (n) => ['क्या इनका फ़ोन आया?', n === 1 ? '1 family was to call you. Did they?' : n + ' families were to call you. Did they?'],
+  remindCard: ['याद दिलाना है', 'Send a reminder'],
+  /** What to do about her now, or where she stands. */
   tag(g, w, data) {
-    if (g.stands === 'new') return ['नई', 'New'];
-    if (g.stands === 'there') return ['दूसरी साइट पर बात हुई: ' + g.via.site, 'Talked on ' + g.via.site];
-    if (g.stands === 'before') return ['पहले बात हुई', 'Called before'];
-    if (g.stands === 'wrote') return ['WhatsApp भेजा, जवाब का इंतज़ार', 'WhatsApp sent, waiting for reply'];
-    if (g.writeNow) return [`${g.notPicked} बार नहीं उठाया, अब WhatsApp करें`, `Did not pick ${g.notPicked === 1 ? 'once' : g.notPicked + ' times'}, send WhatsApp now`];
-    if (g.does === 'later' && g.callAgainAt) {
-      const day = g.callAgainAt.slice(0, 10), clock = g.callAgainAt.slice(11, 16), [hi, en] = dayWords(day, w.today), was = day < w.today;
-      return [`${hi.replace(/ को$/, '')} ${oClock(clock)} कॉल करनी ${was ? 'थी' : 'है'}`, `${was ? 'Was due' : 'Call'} ${en}, ${clockShort(clock)}`];
+    const s = g.state, day = (ms) => { const [hi, en] = dayWords(dayOf(ms), w.today); return [hi.replace(/ को$/, ''), en]; }, at = (ms) => { const [hi, en] = day(ms), c = clockOf(ms); return c === '00:00' ? [hi, en] : [hi + ' ' + oClock(c), en + ', ' + clockShort(c)]; };
+    const two = (hi, en) => [hi, en];
+    if (g.stage === 'new') return s.calls ? two('दूसरा नंबर मिलाएँ', 'Call the other number') : typed(g).length ? two('पहले बात हुई', 'Called before') : two('नई', 'New');
+    if (g.stage === 'retry') { if (s.dial) return two('दूसरा नंबर मिलाएँ', 'Call the other number'); const [hi, en] = at(s.due); return g.todo.type === 'call' ? two('नहीं उठाया था, आज फिर कॉल करें', 'No answer before, call again today') : two(`नहीं उठाया, ${hi} फिर कॉल`, `No answer, call ${en}`); }
+    if (g.stage === 'will_we') { const [hi, en] = at(s.due), late = g.todo.overdue; return two(`${hi} कॉल करनी ${late ? 'थी' : 'है'}`, `${late ? 'Was due' : 'Call'} ${en}`); }
+    if (g.stage === 'will_they') { const [hi, en] = at(s.due); return two(`वो ${hi} कॉल करेंगे`, `They will call ${en}`); }
+    if (g.stage === 'call_them') return two('उनका फ़ोन नहीं आया, आप कॉल करें', 'They did not call, you call them');
+    if (g.stage === 'send') return two('बायोडाटा भेजना है', 'Send the biodata');
+    if (g.stage === 'ask_number') return two('WhatsApp वाला नंबर पूछना है', 'Ask for a WhatsApp number');
+    if (g.stage === 'deciding') { const [hi, en] = at(s.due), late = g.todo.overdue; return two(`वो सोच रहे हैं, ${hi} पूछना ${late ? 'था' : 'है'}`, `They are deciding, ${late ? 'was due' : 'ask'} ${en}`); }
+    if (g.stage === 'waiting') {
+      const [hi, en] = day(atIST(s.lastSentDay));
+      if (g.todo.type === 'call') return two('जवाब नहीं आया, कॉल करें', 'No reply yet, call them');
+      if (g.todo.type === 'remind') return two('जवाब नहीं आया, याद दिलाएँ', 'No reply yet, send a reminder');
+      return two(`बायोडाटा ${hi} भेजा, जवाब का इंतज़ार`, `Biodata sent ${en}, waiting`);
     }
-    return W.lastCall(g, w, data);
+    return W.closed[g.stage === 'needs' ? (/whatsapp|number/.test(s.reason) ? 'needs_number' : 'needs') : g.stage] || W.closed.needs;
   },
-  /** "कल नहीं उठाया / No answer yesterday" */
+  closed: { interested: ['उन्हें रिश्ता पसंद है', 'Interested'], they_no: ['उन्होंने मना किया', 'They are not interested'], we_no: ['हमें रिश्ता ठीक नहीं लगा', 'We are not interested'], wrong_number: ['गलत नंबर', 'Wrong number'],
+    no_reply: ['बायोडाटा भेजा, जवाब नहीं आया', 'Biodata sent, no reply'], withdrawn: ['हटा दी गई', 'Removed'], needs_number: ['WhatsApp नंबर नहीं मिला, बेटे के पास', 'No WhatsApp number, with your son'], needs: ['आपके बेटे के पास', 'With your son'] },
+  /** The last call, as short as people say it. */
   lastCall(g, w, data) {
-    if (g.via) { const [hi, en] = W.lastCall({ ...g.via, via: null }, w, data); return [`${g.via.site}: ${hi}`, `${g.via.site}: ${en}`]; }
-    if (g.stands === 'wrote') { const [hi, en] = dayWords(g.whatsappSentAt.slice(0, 10), w.today); return [`${hi} WhatsApp भेजा`, `WhatsApp sent ${en}`]; }
-    if (!g.last) return g.stands === 'before' ? ['पहले बात हुई', 'Called before'] : ['पहली कॉल', 'First call'];
-    const r = resultOf(data, g.last.result), [hi, en] = g.last.at ? dayWords(g.last.at.slice(0, 10), w.today) : ['पहले', 'before'];
+    const c = g.last;
+    if (!c) return ['पहली कॉल', 'First call'];
+    const r = resultOf(data, c.result), [hi, en] = dayWords(dayOf(c.at), w.today);
     return Object.hasOwn(HAPPENED, r.result) ? HAPPENED[r.result](hi, en) : [`${hi}: ${r.hindi || r.result}`, `${r.result} ${en}`];
   },
 
@@ -152,11 +164,28 @@ export const W = {
   yours: (g) => ({ self: 'your', parents: "your daughter's", sister: "your sister's", family: 'her' })[maker(g)],
   didSend: ['मैसेज भेज दिया?', 'Did you send the message?'], yesSent: ['हाँ, भेज दिया', 'Yes, sent'], notSent: ['नहीं, अभी नहीं भेजा', 'No, not sent yet'], openAgain: ['WhatsApp फिर से खोलें', 'Open WhatsApp again'],
 
+  // What happened: the call to ask for a WhatsApp number
+  askNumberNote: ['इस नंबर पर WhatsApp नहीं है। कॉल करके WhatsApp वाला नंबर पूछिए।', 'This number does not have WhatsApp. Call and ask them for a WhatsApp number.'],
+  who: ['बाद में कौन कॉल करेगा?', 'Who will call later?'], iWill: ['मैं कॉल करूँगी', 'I will call'], theyWill: ['वो कॉल करेंगे', 'They will call'], whoMissing: ['ऊपर चुनें कौन कॉल करेगा', 'Pick who will call'],
+  askAgainWhen: ['कब दोबारा पूछें?', 'When should we ask again?'],
+  theyReplied: ['उनका जवाब आया', 'They replied'],
+  // Sending the biodata
+  sendNow: ['बायोडाटा भेजें', 'Send the biodata'], sendWhy: ['बायोडाटा भेजने के बाद ही आगे बढ़ेंगे।', 'You can go on after the biodata is sent.'], sendBoth: ['दोनों नंबर पर भेजना है', 'Send to both numbers'],
+  sentTo: (n) => ['✓ भेज दिया: ' + n, 'Sent to ' + n], sendOn: ['इस नंबर पर भेजें', 'Send to this number'], newNumber: ['उन्होंने नया नंबर दिया है', 'They gave a new number'], notOnWhatsapp: ['इस नंबर पर WhatsApp नहीं है', 'Number not on WhatsApp'],
+  // Reminder
+  reminder: (g) => [`${g.name} को याद दिलाएँ`, `Send ${g.name} a reminder`], notReminded: ['नहीं, अभी नहीं', 'No, not now'],
+  // A new number
+  typeNumber: ['नया नंबर लिखिए', 'Type the new number'], numberHere: ['यहाँ नंबर बड़ा दिखेगा', 'The number shows big here'], numberOk: ['✓ नंबर पूरा है। मिलाकर देख लीजिए।', 'The number is complete. Please check it.'], numberShort: ['10 अंक चाहिए, या + के साथ देश का कोड', 'Needs 10 digits, or + and the country code'],
+  saveNumber: ['नंबर सेव करें', 'Save number'], noNumber: ['उन्होंने नंबर नहीं दिया', 'They did not give a number'], erase: ['मिटाएँ', 'Delete'],
+  // Someone called
+  pickCall: ['किस नंबर से फ़ोन आया?', 'Which number called you?'], callsNone: ['फ़ोन की कॉल लिस्ट यहाँ नहीं आ सकती। नीचे नाम चुनें।', 'The phone call list is not available here. Pick the name below.'], notListed: ['यह लिस्ट में नहीं है', 'Not in this list'],
+  whichOne: ['इनमें से कौन?', 'Which one is it?'], isHer: ['क्या यही हैं?', 'Is this the one?'], yesHer: ['हाँ, क्या बात हुई लिखें', 'Yes, note what happened'], inType: { in: ['आपने उठाया', 'Answered'], missed: ['छूटी हुई कॉल', 'Missed'] },
+  tell: ['बेटे को बताएँ', 'Tell your son'], tellHint: 'किसका फ़ोन था और क्या बात हुई / Who called and what was said', tellSend: ['बेटे को भेजें', 'Send to your son'], told: 'बेटे को भेज दिया / Sent to your son',
   // Opening questions
   questions: ['क्या इनका फ़ोन आया?', 'Did they call back?'], questionsLeft: (all, n) => [`${all} में से ${n} बाकी`, `${n} of ${all} left`],
   profileShort: ['प्रोफ़ाइल', 'Profile'], seeProfile: ['पूरी प्रोफ़ाइल देखें', 'See full profile'], backToQuestions: ['सवाल पर वापस', 'Back to the question'],
-  didCall: (g) => ['क्या ' + g.first + theirs(g)[0] + (g.wrote ? ' का फ़ोन या मैसेज आया?' : ' का फ़ोन आया?'), 'Did ' + g.first + theirs(g)[1] + (g.wrote ? ' call or message?' : ' call?')],
-  didCallShort: (g) => g.wrote ? 'फ़ोन या मैसेज आया? / Did they call or message?' : 'फ़ोन आया? / Did they call?',
+  didCall: (g) => ['क्या ' + g.first + theirs(g)[0] + (g.state.sentDay ? ' का फ़ोन या मैसेज आया?' : ' का फ़ोन आया?'), 'Did ' + g.first + theirs(g)[1] + (g.state.sentDay ? ' call or message?' : ' call?')],
+  didCallShort: (g) => g.state.sentDay ? 'फ़ोन या मैसेज आया? / Did they call or message?' : 'फ़ोन आया? / Did they call?',
   answersLeft: (n) => [`${n} जवाब बाकी`, `${n} left to answer`], goOn: ['आगे', 'Continue'],
 
   // Details and signing out

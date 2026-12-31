@@ -18,17 +18,16 @@ export function show(app) {
     write: (text) => { if (app.S.call !== c.callId) return; app.change({ remark: text }, true); const now = document.getElementById('remark'); if (now) { now.value = text; now.scrollIntoView({ block: 'nearest' }); } } };
   const mic = !app.voiceOn ? null : app.voice ? safely('voice', () => app.voice.show(form), h('div.say', null, W.noVoice)) : h('div.say', null, W.noVoice);
   const hearing = !!app.voice?.listening(); box.readOnly = hearing;
-  // When they called her, "did not pick" makes no sense.
-  const results = app.data.results.filter((r) => c.whoCalled === 'we' || r.does !== 'again'), ready = !!c.result && !hearing, known = results.some((r) => r.result === c.result) || !c.result ? results : [...results, app.resultOf(c.result)];
+  const results = app.answers(c, g), ready = !!c.result && !hearing, known = results.some((r) => r.result === c.result) || !c.result ? results : [...results, app.resultOf(c.result)];
   const day = c.start ? dayOf(c.start) : app.world.today, old = !c.fixes && day < app.world.today; // left open on an earlier day
-  const timed = app.resultOf(c.result).does === 'later';
-  const go = h('button.btn.big', { class: ready ? 'green' : 'off', disabled: !ready, onclick: () => timed ? app.go('later') : app.save() }, hearing ? slash(W.finishSpeaking) : !c.result ? slash(W.pickOne) : timed ? W.nextTime : slash(W.save));
+  const timed = app.resultOf(c.result).does === 'later', keypad = c.result === 'Gave WhatsApp number' && !c.fixes;
+  const go = h('button.btn.big', { class: ready ? 'green' : 'off', disabled: !ready, onclick: () => timed ? app.go('later') : keypad ? app.go('number', { pad: '', padCall: c.callId }) : app.save() }, hearing ? slash(W.finishSpeaking) : !c.result ? slash(W.pickOne) : timed ? W.nextTime : keypad ? slash(W.typeNumber) : slash(W.save));
   // While the finger is on the mic nothing is drawn again; only these few things change.
   form.used = app.voiceUsed;
   form.changed = () => { form.dress?.(); box.readOnly = go.disabled = true; go.classList.remove('green'); go.classList.add('off'); go.textContent = slash(W.finishSpeaking); };
   return [
     h('div', null, h('h1.t27', null, W.happened[0], h('div.t20.plain', null, W.happened[1])), about(app, g), h('div.t18.plain', null, old && [h('b.old-call', null, slash(W.oldCall(day, app.world.today))), h('br')], slash(fullDate(old ? day : app.world.today)), h('br'), c.whoCalled === 'they' ? (c.messaged ? W.theyWrote : W.theyCalled) : W.youCalled(c.number + (note ? ` (${note})` : '')), c.fixes && [h('br'), h('b', null, W.changing)], c.already && [h('br'), h('b', null, W.already)])),
-    h('div.choices', null, known.map((r) => h('button.choice.result', { class: r.result === c.result ? 'on' : '', 'aria-pressed': String(r.result === c.result), onclick: () => { const first = !app.call?.result; app.change({ result: r.result, date: '', clock: '' }); if (first && !['again', 'wrong'].includes(r.does)) app.showMic(); } }, above(r.icon, 32), both(r.hindi ? [r.hindi, r.result] : [r.result, ''])))),
+    h('div.choices', null, known.map((r) => h('button.choice.result', { class: r.result === c.result ? 'on' : '', 'aria-pressed': String(r.result === c.result), onclick: () => { const first = !app.call?.result; app.change({ result: r.result, date: '', clock: '', laterBy: '' }); if (first && !['again', 'wrong'].includes(r.does)) app.showMic(); } }, above(r.icon, 32), both(r.hindi ? [r.hindi, r.result] : [r.result, ''])))),
     box, clear, mic,
     h('div', { class: c.result ? 'stick mid' : '' }, go), // once a result is picked, Save stays on the screen
     h('button.link.away', { onclick: app.drop }, slash(c.fixes ? W.leave : c.whoCalled === 'they' ? W.notCalled : W.notMade))

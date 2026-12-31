@@ -1,0 +1,26 @@
+// The biodata page. Nothing else goes on until it is sent; the app opens here again. S has nothing to say: the lists do.
+import { h, icon, both, beside } from '../dom.js';
+import { W } from '../words.js';
+import { chatLink } from '../phone.js';
+import { amberBox, about } from './shared.js';
+
+export const answerButton = (cls, sign, words, onclick, id) => h('button.answer.wide-answer', { class: cls, id, onclick }, h('span.mark', { 'aria-hidden': 'true' }, sign), h('span', null, both(words)));
+
+export function show(app) {
+  const g = app.owed(); if (!g) { setTimeout(app.onward, 0); return []; }
+  const wa = g.live.filter((n) => !n.noWa), todo = wa.filter((n) => !n.sent), opened = app.opened(g), text = app.sendText(g), done = wa.filter((n) => n.sent);
+  const head = [h('h1.t28', null, both(W.sendNow)), h('div', null, about(app, g, opened?.show)), h('div.t18.plain', null, W.sendWhy[0], h('br'), W.sendWhy[1]),
+    g.state.sendTo === 'both' && wa.length > 1 && h('div.t20.bold', null, both(W.sendBoth)), done.map((n) => h('div.mint-box', null, both(W.sentTo(n.show))))];
+  if (opened) return h('div.middle', null, head,
+    h('h2.center', null, both(W.didSend)),
+    answerButton('yes', '✓', W.yesSent, () => app.yesSent(g, opened), 'yes'),
+    h('a.btn.line', { id: 'again', href: chatLink(opened, text), rel: 'noreferrer', onclick: () => app.openChat(g, opened) }, beside(icon('chat', 30), both(W.openAgain))),
+    answerButton('no', '✕', W.notOnWhatsapp, () => app.notOnWhatsapp(g, opened), 'nowa'));
+  return [
+    head,
+    h('div.message', null, text),
+    todo.map((n) => h('a.btn.big.green.send', { href: chatLink(n, text), rel: 'noreferrer', onclick: () => app.openChat(g, n) }, beside(icon('chat', 30), [both(W.openChat), h('span.en', null, n.show + (n.note ? ` (${n.note})` : ''))]))),
+    h('button.btn.small.line', { id: 'newnumber', onclick: () => app.go('number', { pad: '', padCall: '' }) }, both(W.newNumber)),
+    g.last && app.canFix(g.last) && h('button.link', { id: 'change', onclick: () => app.fix(g) }, W.change.join(' / '))
+  ];
+}

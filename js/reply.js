@@ -18,16 +18,25 @@ const text = (x) => typeof x === 'string' ? x : typeof x === 'number' ? String(x
 const object = (x) => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const count = (x, or = 0) => Number.isFinite(x) && x >= 0 ? x : or;
 
-const GIRL = ['name', 'age', 'height', 'community', 'city', 'looks', 'education', 'job', 'fatherJob', 'motherJob', 'siblings', 'status', 'nativePlace', 'gotra', 'manglik', 'madeBy', 'callAgainAt', 'saidNoAt', 'whatsappSentAt', 'biodataOwedCallId'];
+const GIRL = ['name', 'age', 'height', 'community', 'city', 'education', 'job', 'fatherJob', 'motherJob', 'siblings', 'status', 'nativePlace', 'gotra', 'manglik', 'madeBy'];
+const EVENTS = ['call', 'number', 'noWa', 'sent', 'reminder', 'noCall', 'changed', 'owner'];
+/** One thing that happened, with only the parts the engine and the screens use. */
+export function readEvent(e) {
+  if (!EVENTS.includes(e.t) || !Number.isFinite(e.at)) return null;
+  const out = { t: e.t, at: e.at };
+  for (const k of ['id', 'callId', 'result', 'number', 'show', 'date', 'clock', 'remark', 'act', 'to']) if (e[k]) out[k] = text(e[k]);
+  out.dial = /^\+\d{8,15}$/.test(e.dial) ? e.dial : '';
+  if (e.t === 'call') { out.who = e.who === 'they' ? 'they' : 'we'; out.laterBy = e.laterBy === 'they' ? 'they' : e.laterBy === 'we' ? 'we' : ''; }
+  return out;
+}
 
 export function readGirl(g) {
-  const out = { site: text(g.site), id: text(g.id), madeByHerself: g.madeByHerself === true, allWrong: g.allWrong === true };
+  const out = { site: text(g.site), id: text(g.id), madeByHerself: g.madeByHerself === true };
   for (const k of GIRL) out[k] = text(g[k]);
   out.momCalls = Array.isArray(g.momCalls) ? g.momCalls.map(text).filter(Boolean) : [];
   out.numbers = list(g.numbers).filter((n) => /^\+\d{8,15}$/.test(n.dial) && /^\d{8,15}$/.test(n.whatsapp))
-    .map((n) => ({ show: text(n.show), dial: n.dial, whatsapp: n.whatsapp, note: text(n.note), abroad: n.abroad === true, wrong: n.wrong === true, notPicked: count(n.notPicked) }));
-  const last = object(g.last);
-  out.last = last.result ? { callId: text(last.callId), at: text(last.at), result: text(last.result), number: text(last.number), whoCalled: last.whoCalled === 'they' ? 'they' : 'we', remark: text(last.remark) } : null;
+    .map((n) => ({ show: text(n.show), dial: n.dial, whatsapp: n.whatsapp, note: text(n.note), abroad: n.abroad === true }));
+  out.history = list(g.history).map(readEvent).filter(Boolean);
   return out;
 }
 
@@ -49,11 +58,22 @@ export function readReply(r) {
     results: results.length ? results : FIRST_RESULTS,
     settings: { askAgainHours: set.askAgainHours > 0 ? +set.askAgainHours : 3, quickTimes: quick.length ? quick : ['11:00', '14:00', '17:00', '20:00'], whatsappAfter: set.whatsappAfter >= 1 ? +set.whatsappAfter : 3,
       goal: on.goal !== false, voice: on.voice !== false, questions: on.questions !== false, biodataReminder: on.biodataReminder !== false, whatsapp: on.whatsapp !== false, log: on.log !== false },
+    reminder: text(r.reminderMessage), role: r.role === 'owner' ? 'owner' : 'caller',
+    reports: r.role === 'owner' && Array.isArray(r.reports) ? r.reports.map(text) : [],
+    held: r.role === 'owner' ? list(r.held).map((x) => ({ site: text(x.site), id: text(x.id), name: text(x.name), why: text(x.why), madeBy: text(x.madeBy) })) : [],
     savedCalls: Array.isArray(r.savedCalls) ? r.savedCalls.map(text) : [], // already in the tracker, though this phone may not know it yet
     openCalls: list(r.unfinishedCalls).filter((c) => text(c.callId) && text(c.site) && text(c.girlId)),
     forSon: list(r.forSon).map((x) => ({ what: text(x.what), site: text(x.site), girlId: text(x.girlId) })), son: text(r.son), sonHindi: text(r.sonHindi), notes: Array.isArray(r.settingsProblems) ? r.settingsProblems.map(text) : []
   };
 }
 
+// Built in, not rows of "Call results": the answers that version 8 adds.
+export const EXTRA = [
+  { result: 'They are deciding', hindi: 'वो सोच रहे हैं', does: 'later', icon: 'later' },
+  { result: 'Interested', hindi: 'उन्हें रिश्ता पसंद है', does: 'end', icon: 'bio' },
+  { result: 'Gave WhatsApp number', hindi: 'उन्होंने नंबर दिया', does: 'biodata', icon: 'chat' },
+  { result: 'No number given', hindi: 'नंबर नहीं दिया', does: 'end', icon: 'no' }
+];
+
 /** What a result is and does. Old calls may have one that is no longer offered; an unknown one just ends the matter. */
-export const resultOf = (data, name) => [...(data?.results || []), ...FIRST_RESULTS].find((x) => x.result === name) || { result: name, hindi: '', does: 'end', icon: '' };
+export const resultOf = (data, name) => [...(data?.results || []), ...FIRST_RESULTS, ...EXTRA].find((x) => x.result === name) || { result: name, hindi: '', does: 'end', icon: '' };
