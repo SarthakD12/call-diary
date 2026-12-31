@@ -193,3 +193,14 @@ test('verification: a late confirmation for an old number does not move the send
   const s = run([...h, ev('owner', 2, { act: 'withdraw', time: '12:00' }), ev('sent', 3, { dial: A }), ev('sent', 3, { dial: B, time: '11:05' }), ev('sent', 4, { dial: C }), ev('owner', 5, { act: 'restore' })], two2);
   assert.equal(s.stage, 'waiting'); assert.equal(s.lastSentDay, addDays(D, 3));
 });
+test('verification: a late answer tapped before midnight keeps its day though a call was noted after it', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  w.tick(14 * 36e5 - 30000); const then = w.stamp(); // 23:59:30
+  w.tick(60000); save(w, 'G1', 'Did not pick'); // 00:00:30, noted before the held-up requests arrive
+  w.tick(5000);
+  w.call('caller', 'answerNo', { answerId: uid(), girls: [{ site: S, girlId: 'G1', secondsAgo: 0, when: then }] });
+  w.call('caller', 'whatsappSent', { answerId: uid(), site: S, girlId: 'G1', secondsAgo: 0, when: then });
+  w.call('caller', 'event', { eventId: uid(), site: S, girlId: 'G1', event: { t: 'sent', dial: '+91' + num(1) }, secondsAgo: 0, when: then });
+  assert.deepEqual(w.rows('App answers').map((r) => String(r['Date and time'])), [then, then]);
+  assert.equal(String(w.rows('App events')[0]['Happened at']), then);
+});
