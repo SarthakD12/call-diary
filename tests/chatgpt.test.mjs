@@ -171,3 +171,19 @@ test('verification: an event or answer held up across midnight keeps its day', (
   assert.ok(String(Object.values(w.rows('App events')[0])).includes(then.slice(0, 10)));
   assert.equal(String(w.rows('App answers')[0]['Date and time']), then);
 });
+test('verification: a second send confirmed while withdrawn settles on "Put back"', () => {
+  const h = [call('Share biodata', 0), ev('sent', 0, { dial: A }), ev('owner', 1, { act: 'resolve', to: 'send' }), ev('owner', 2, { act: 'withdraw' }), ev('sent', 3, { dial: A }), ev('owner', 4, { act: 'restore' })];
+  assert.equal(run(h.slice(0, 3)).stage, 'send');
+  const s = run(h); assert.equal(s.stage, 'waiting'); assert.equal(s.lastSentDay, addDays(D, 3));
+  assert.equal(run(h.filter((e) => e !== h[4])).stage, 'send');
+});
+test('verification: the phone\'s own time is used, but never before the call it follows', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  const then = w.stamp(); w.tick(5000);
+  w.call('caller', 'answerNo', { answerId: uid(), girls: [{ site: S, girlId: 'G1', secondsAgo: 0, when: then }] });
+  assert.equal(String(w.rows('App answers')[0]['Date and time']), then);
+  const tapped = w.stamp(); w.tick(8000); save(w, 'G1', 'Share biodata'); const saved = String(w.rows('Calls')[0]['Date and time']);
+  w.call('caller', 'event', { eventId: uid(), site: S, girlId: 'G1', event: { t: 'sent', dial: '+91' + num(1) }, secondsAgo: 0, when: tapped });
+  assert.ok(String(Object.values(w.rows('App events')[0])).includes(saved));
+  const x = load(w).girls[0]; w.context.__g = JSON.parse(JSON.stringify(x)); assert.equal(w.run('state_(__g)').stage, 'waiting');
+});

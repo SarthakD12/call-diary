@@ -176,15 +176,14 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
 /** What the owner decides. */
 function owner(s, e) {
   if (e.act === 'withdraw') {
-    if (s.stage !== 'withdrawn') s.before = { stage: s.stage, base: s.base, since: s.since, due: s.due, dial: s.dial, tried: s.tried, flags: s.flags, pending: s.pending, reason: s.reason, sentDay: s.sentDay };
+    if (s.stage !== 'withdrawn') s.before = { stage: s.stage, base: s.base, since: s.since, due: s.due, dial: s.dial, tried: s.tried, flags: s.flags, pending: s.pending, reason: s.reason, sentDay: s.sentDay, lastSendAt: s.lastSendAt };
     s.pending = null; s.flags = []; return enter(s, 'withdrawn', e.at);
   }
   if (e.act === 'restore') { // put back where she was; a send made meanwhile still counts
     if (s.stage !== 'withdrawn' || !s.before) return;
-    const { sentDay, ...was } = s.before; Object.assign(s, was); s.before = null;
-    if (s.sentDay !== sentDay && s.stage === 'send') {
-      const went = s.lastSendAt || e.at; // the reminder counts from the day it went, not the day she was put back
-      if (s.sendTo === 'one') delivered(s, went); else { s.sentDay = sentDay; settleSend(s, went); } // one confirmation of two does not finish the other
+    const { sentDay, lastSendAt, ...was } = s.before; Object.assign(s, was); s.before = null;
+    if (s.lastSendAt !== lastSendAt && s.stage === 'send') { // confirmed meanwhile; the reminder counts from the day it went
+      if (s.sendTo === 'one') delivered(s, s.lastSendAt); else { s.sentDay = sentDay; settleSend(s, s.lastSendAt); } // one confirmation of two does not finish the other
     }
     return;
   }
