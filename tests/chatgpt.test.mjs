@@ -257,3 +257,13 @@ test('a send tapped while its own call was still on the way settles after that c
     w.context.__g = JSON.parse(JSON.stringify(load(w).girls[0])); assert.equal(w.run('state_(__g)').stage, 'waiting');
   }
 });
+test('a slow call keeps the time it was saved: "Remove" pressed while it was on the way comes after it', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  const called = w.stamp(); w.tick(10000); const tapped = w.stamp(); w.tick(5000); const removed = w.stamp(); w.tick(5000);
+  w.call('owner', 'event', { eventId: uid(), site: S, girlId: 'G1', event: { t: 'owner', act: 'withdraw' }, secondsAgo: 5, when: removed });
+  save(w, 'G1', 'Share biodata', { phoneTime: called }); // recorded 20 seconds late
+  w.call('caller', 'event', { eventId: uid(), site: S, girlId: 'G1', event: { t: 'sent', dial: '+91' + num(1) }, secondsAgo: 10, when: tapped });
+  assert.equal(String(w.rows('Calls')[0]['Date and time']), called);
+  w.tick(1000); w.call('owner', 'event', { eventId: uid(), site: S, girlId: 'G1', event: { t: 'owner', act: 'restore' } });
+  w.context.__g = JSON.parse(JSON.stringify(load(w).girls[0])); assert.equal(w.run('state_(__g)').stage, 'waiting');
+});
