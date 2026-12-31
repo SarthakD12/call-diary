@@ -237,3 +237,14 @@ test('a send held up on the way is not moved past a call made after it', () => {
   w.context.__g = JSON.parse(JSON.stringify(load(w).girls[0])); const s = w.run('state_(__g)');
   assert.equal(s.stage, 'will_we'); assert.deepEqual([...s.flags], []);
 });
+test('put back: a stale confirmation for a number marked not on WhatsApp does not move the send day', () => {
+  const s = run([...owed2(), off, ev('noWa', 3, { dial: B }), ev('sent', 3, { dial: A, time: '12:00' }), ev('sent', 4, { dial: B }), back(5)], two);
+  assert.equal(s.stage, 'waiting'); assert.equal(s.lastSentDay, addDays(D, 3));
+});
+test('a tap just after midnight stays on its day though its rounded age points before midnight', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  w.tick(14 * 36e5); const then = w.stamp(); // 00:00:00
+  w.tick(800);
+  w.call('caller', 'answerNo', { answerId: uid(), girls: [{ site: S, girlId: 'G1', secondsAgo: 1, when: then }] });
+  assert.equal(String(w.rows('App answers')[0]['Date and time']), then);
+});

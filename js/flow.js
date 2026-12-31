@@ -46,7 +46,8 @@ function noRoute(s, at) {
 const confirm = (n, at) => { if (!n.sent) { n.sent = true; n.sentAt = at; } };
 /** When the send went: its first confirmation, or with both numbers to do, the last one's first. 0 if none. */
 function went(s) {
-  const times = s.numbers.filter((n) => n.sent).map((n) => n.sentAt);
+  const done = s.numbers.filter((n) => n.sent), real = done.filter((n) => !n.noWa); // one marked "not on WhatsApp" did not get it
+  const times = (real.length ? real : done).map((n) => n.sentAt);
   if (s.sendTo === 'one' && s.otherAt) times.push(s.otherAt);
   return times.length ? (s.sendTo === 'one' ? Math.min(...times) : Math.max(...times)) : 0;
 }
