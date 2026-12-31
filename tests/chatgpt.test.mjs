@@ -248,3 +248,12 @@ test('a tap just after midnight stays on its day though its rounded age points b
   w.call('caller', 'answerNo', { answerId: uid(), girls: [{ site: S, girlId: 'G1', secondsAgo: 1, when: then }] });
   assert.equal(String(w.rows('App answers')[0]['Date and time']), then);
 });
+test('a send tapped while its own call was still on the way settles after that call', () => {
+  for (const ago of [0, 1]) {
+    const w = make({ [S]: [g('G1', 1)] });
+    const called = w.stamp(); w.tick(10000); const tapped = w.stamp(); w.tick(10000);
+    save(w, 'G1', 'Share biodata', { phoneTime: called }); w.tick(2000); // the helper records the call 20 seconds late
+    w.call('caller', 'event', { eventId: uid(), site: S, girlId: 'G1', event: { t: 'sent', dial: '+91' + num(1) }, secondsAgo: 12 + ago, when: tapped });
+    w.context.__g = JSON.parse(JSON.stringify(load(w).girls[0])); assert.equal(w.run('state_(__g)').stage, 'waiting');
+  }
+});
