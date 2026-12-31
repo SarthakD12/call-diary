@@ -201,20 +201,21 @@ def r_no_lists(p):
     real(p); call_s1(p); p.evaluate("Object.keys(localStorage).filter(k=>k.endsWith('.lists')).forEach(k=>localStorage.removeItem(k))"); reopen(p, False)
     check('open form and no kept lists, online: not "No internet"', has(p, '.result'), text(p))
 
-DEMO = [v for k, v in list(globals().items()) if k.startswith('t_')]
-REAL = [v for k, v in list(globals().items()) if k.startswith('r_')]
-only = os.environ.get('ONLY', '')
-with sync_playwright() as pw:
-    browser = pw.chromium.launch()
-    for fn in DEMO + REAL:
-        if only and only not in fn.__name__: continue
-        ctx, page = context(browser, real=fn in REAL, speech=fn is t_voice)
-        try: fn(page)
-        except Exception as e: check(fn.__name__ + ' ran', False, str(e).split('\n')[0])
-        ctx.close()
-    browser.close()
-srv.shutdown(); node.terminate()
-for e in errors[:6]: print('PAGE ERROR', e[:200])
-for u in outside[:6]: print('OUTSIDE', u)
-print(f'fixes: {len(passed)} passed, {len(failed)} failed, {len(errors)} page errors, {len(outside)} outside requests')
-sys.exit(1 if failed or errors or outside else 0)
+if __name__ == '__main__':
+    DEMO = [v for k, v in list(globals().items()) if k.startswith('t_')]
+    REAL = [v for k, v in list(globals().items()) if k.startswith('r_')]
+    only = os.environ.get('ONLY', '')
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for fn in DEMO + REAL:
+            if only and only not in fn.__name__: continue
+            ctx, page = context(browser, real=fn in REAL, speech=fn is t_voice)
+            try: fn(page)
+            except Exception as e: check(fn.__name__ + ' ran', False, str(e).split('\n')[0])
+            ctx.close()
+        browser.close()
+    srv.shutdown(); node.terminate()
+    for e in errors[:6]: print('PAGE ERROR', e[:200])
+    for u in outside[:6]: print('OUTSIDE', u)
+    print(f'fixes: {len(passed)} passed, {len(failed)} failed, {len(errors)} page errors, {len(outside)} outside requests')
+    sys.exit(1 if failed or errors or outside else 0)
