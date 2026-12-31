@@ -1,7 +1,7 @@
 // Keeps only the app's own files, so that it opens without internet. Tracker details never pass through here:
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
-const NAME = 'call-diary-8-b40947c3';
+const NAME = 'call-diary-8-a9767ba3';
 const FILES = {
   "./": "sha256-dMi8Al2aaqZVIuKQeY2pQ6wQOCaTn+CWTDh1PIvXBmI=",
   "colours.css": "sha256-QJk40qNKqhq5N5UtREcNgAmpFkfSvdmnJ6W06LCMoAo=",
@@ -12,11 +12,11 @@ const FILES = {
   "fonts/mukta-latin-700-normal.woff2": "sha256-GQe1vJIsFfTrBUPqAHBMs2Z0W5E2Vt0yZNXm2wPh4nY=",
   "icon-192.png": "sha256-8SgjdKUS1+7I89c5OJqb4j55N+5wRuGmrcOjfVL2M7s=",
   "icon-512.png": "sha256-+kToQOfGpfZVX9yuD28vdzmlk/JFoprRDfRnDCicL4k=",
-  "js/app.js": "sha256-3rfkTRg9V1ePjQo5LCxYy30GlOzGF6irQWRZCGt2tLM=",
+  "js/app.js": "sha256-c4wZbFG0SxxeUvJcnZb3ckwqDmjp2A51ETvNE3NoN5w=",
   "js/calls.js": "sha256-O8prOKgkkT6s9G1iQJXSgzPlpbBU2GJjAMSGlsFJoOA=",
   "js/demo.js": "sha256-mc39XNlY7RYtHGAa/LNDptb4REL9mD91W6GBX+whDF4=",
   "js/dom.js": "sha256-uVqCpFZABoOpMAu8lTOkWDN1XV2YRBLXGGAPXnhlHbM=",
-  "js/flow.js": "sha256-/MdweAnl3WHgg/QRcKQnzaDCWqua47Zr0x4/0F6U8ro=",
+  "js/flow.js": "sha256-EwBKeZK2LxQb82QAG/wYi1uL/ZubycZBPGa+clon8rM=",
   "js/goal.js": "sha256-Vz2VkIGA+KqQleTLGNmRoD5IbFMnclPkS/BQwZ1iiK4=",
   "js/guard.js": "sha256-zmkk3tsORnGtPxlmmUlXXFeey19jzlHnCzA6Fi9Qipk=",
   "js/helper.js": "sha256-dI06WRY5IJedng0tkOybO1EgLgVlm3LEjXNuOz60q1M=",
@@ -51,7 +51,7 @@ const FILES = {
   "js/screens/which.js": "sha256-QZk5ihxF42i4R2YLEe0K4BjOfUfxt9g3yzBQZ87lg1s=",
   "js/signin.js": "sha256-Au66avRFF6G6cwxVhyh9rBTcziO6JatJIbeUHnw+0Y4=",
   "js/store.js": "sha256-ZMDHkjAsHHeha9F8r3cGGC5zGYVKl5quTdcA8cdMq64=",
-  "js/sync.js": "sha256-Izoo3oslHVxjz2gOT4GmXlHRu4Pa+moiIzlXRdf0bwU=",
+  "js/sync.js": "sha256-QfoUBk349OO4IjBMES3DarSYiKtvNYLwiO66mIJHmCA=",
   "js/time.js": "sha256-tYCqWttVB2Y3djO6yOYpkyt6CnRHw74Dad4tLSqrOvs=",
   "js/update.js": "sha256-Qaus5k1V/UeonOnJPd8xING7fWGLq4AepHV+pfpXUXA=",
   "js/version.js": "sha256-RU/1Dt/6iA5W7DZOCc0lqDP1bcWcftfdHZB6C4sDaoE=",

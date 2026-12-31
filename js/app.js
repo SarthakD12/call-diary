@@ -251,7 +251,7 @@ function save(told, sure) {
   const num = number || (unsure && before.live.length === 1 ? before.live[0].show : '');
   const was = { result: c.result, number: num, whoCalled: c.whoCalled, at: stamp(at), savedOn: dayOf(t), date: timed ? c.date : '', clock: timed ? c.clock : '', remark: c.remark.trim(), laterBy: timed ? c.laterBy || '' : '' };
   if (c.fixes) {
-    const changed = ['result', 'date', 'clock', 'remark', 'laterBy', 'whoCalled'].some((k) => (was[k] || '') !== (c.was[k] || '')) || (!!was.number && was.number !== c.was.number), sent = before && (before.state.anySent || before.state.sentDay);
+    const changed = ['result', 'date', 'clock', 'remark', 'laterBy', 'whoCalled'].some((k) => (was[k] || '') !== (c.was[k] || '')) || ((!!was.number || does === 'wrong') && was.number !== (c.was.number || '')), sent = before && (before.state.anySent || before.state.sentDay);
     if (!sure && (c.lock || (sent && changed))) return confirm(c.lock ? W.sureLock(c.result) : W.sureAfterSend(c.result), () => save(told, true));
     return saveFix(c, was);
   }

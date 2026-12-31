@@ -158,3 +158,16 @@ test('T35 owner history: the held call is flagged, the old answer and the send s
   hold(w, 'G2'); save(w, 'G2', 'Did not pick');
   assert.ok(load(w, 'owner').held.some((x) => x.id === 'G2' && x.called));
 });
+test('verification: a send confirmed while withdrawn keeps its own day after "Put back"', () => {
+  const s = run([call('Share biodata', 0), ev('owner', 0, { act: 'withdraw', time: '10:30' }), ev('sent', 0, { dial: A }), ev('owner', 2, { act: 'restore' })]);
+  assert.equal(s.stage, 'waiting'); assert.equal(s.lastSentDay, D); assert.equal(callDay(s), addDays(D, 10));
+});
+test('verification: an event or answer held up across midnight keeps its day', () => {
+  const w = make({ [S]: [g('G1', 1)] });
+  w.tick(14 * 36e5 - 30000); const then = w.stamp(); // 23:59:30
+  w.tick(60000); // the request arrives after midnight; the phone counted the age before it left
+  w.call('caller', 'event', { eventId: uid(), site: S, girlId: 'G1', event: { t: 'sent', dial: '+91' + num(1) }, secondsAgo: 0, when: then });
+  w.call('caller', 'answerNo', { answerId: uid(), girls: [{ site: S, girlId: 'G1', secondsAgo: 0, when: then }] });
+  assert.ok(String(Object.values(w.rows('App events')[0])).includes(then.slice(0, 10)));
+  assert.equal(String(w.rows('App answers')[0]['Date and time']), then);
+});

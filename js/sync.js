@@ -4,7 +4,7 @@ import * as store from './store.js';
 import { ask, now, setSession, whyNoAnswer, patience } from './helper.js';
 import { readReply, readGirl, readProgress } from './reply.js';
 import { keyOf, apply } from './rules.js';
-import { msOf, dayOf } from './time.js';
+import { msOf, dayOf, stamp } from './time.js';
 
 export const state = {
   who: '', session: '', // who is signed in here
@@ -110,7 +110,7 @@ async function sendItem(item) {
   // Then the call keeps the time she saved it; otherwise the helper's own time is right.
   const waited = item.late === true || dayOf(item.at) !== dayOf(now()) || item.page !== page || performance.now() - item.tick > 60000 || Date.now() - item.t > 60000;
   const ago = (at) => Math.max(0, Math.round((now() - at) / 1000));
-  const r = await ask(item.what, item.what === 'event' ? { ...d, eventId: item.id, secondsAgo: ago(item.at) } : item.what === 'whatsappSent' ? { answerId: item.id, site: d.site, girlId: d.girlId, secondsAgo: ago(d.at) } : item.what === 'answerNo' ? { answerId: item.id, girls: d.girls.map((g) => ({ site: g.site, girlId: g.girlId, secondsAgo: ago(g.at) })) } : item.what === 'saveCall' && waited ? { ...d, waited } : d);
+  const r = await ask(item.what, item.what === 'event' ? { ...d, eventId: item.id, secondsAgo: ago(item.at), when: stamp(item.at) } : item.what === 'whatsappSent' ? { answerId: item.id, site: d.site, girlId: d.girlId, secondsAgo: ago(d.at), when: stamp(d.at) } : item.what === 'answerNo' ? { answerId: item.id, girls: d.girls.map((g) => ({ site: g.site, girlId: g.girlId, secondsAgo: ago(g.at), when: stamp(g.at) })) } : item.what === 'saveCall' && waited ? { ...d, waited } : d);
   if (r.ok && item.what === 'answerNo' && r.skipped?.length) { // answers for one held back stay on the phone, and are tried now and then
     const left = d.girls.filter((x) => r.skipped.some((y) => y.site === x.site && y.girlId === x.girlId)), still = store.get(key);
     if (left.length < d.girls.length) { landed++; arrived(item, r); }

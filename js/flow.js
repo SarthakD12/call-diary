@@ -153,7 +153,7 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
       } else if (!FINAL.includes(s.stage) && s.stage !== 'needs' && !s.sentDay && !writable(s).length && s.numbers.some((x) => x.wrong) && callable(s).length) needs(s, 'wrong_and_no_whatsapp', e.at);
     }
     else if (e.t === 'sent') {
-      s.anySent = true;
+      s.anySent = true; s.lastSendAt = e.at;
       const n = find(s, e.dial);
       if (n) n.sent = true;
       else if (!e.dial) s.numbers.forEach((x) => { if (!x.wrong && !x.noWa) x.sent = true; }); // version 7 did not say which
@@ -183,7 +183,8 @@ function owner(s, e) {
     if (s.stage !== 'withdrawn' || !s.before) return;
     const { sentDay, ...was } = s.before; Object.assign(s, was); s.before = null;
     if (s.sentDay !== sentDay && s.stage === 'send') {
-      if (s.sendTo === 'one') delivered(s, e.at); else { s.sentDay = sentDay; settleSend(s, e.at); } // one confirmation of two does not finish the other
+      const went = s.lastSendAt || e.at; // the reminder counts from the day it went, not the day she was put back
+      if (s.sendTo === 'one') delivered(s, went); else { s.sentDay = sentDay; settleSend(s, went); } // one confirmation of two does not finish the other
     }
     return;
   }
