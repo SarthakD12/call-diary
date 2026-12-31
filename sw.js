@@ -1,7 +1,7 @@
 // Keeps only the app's own files, so that it opens without internet. Tracker details never pass through here:
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
-const NAME = 'call-diary-8-32ecc8c0';
+const NAME = 'call-diary-8-3ffd1c3f';
 const FILES = {
   "./": "sha256-dMi8Al2aaqZVIuKQeY2pQ6wQOCaTn+CWTDh1PIvXBmI=",
   "colours.css": "sha256-QJk40qNKqhq5N5UtREcNgAmpFkfSvdmnJ6W06LCMoAo=",
@@ -16,7 +16,7 @@ const FILES = {
   "js/calls.js": "sha256-O8prOKgkkT6s9G1iQJXSgzPlpbBU2GJjAMSGlsFJoOA=",
   "js/demo.js": "sha256-kfZRS3q7cE4GFxsc3VEuQTpzURMiexRHY5Ru2r/inPI=",
   "js/dom.js": "sha256-uVqCpFZABoOpMAu8lTOkWDN1XV2YRBLXGGAPXnhlHbM=",
-  "js/flow.js": "sha256-GB43CdwT2IQ0Oq7Gmhde6xLJMoZIeng6Bc9/zVsnYpM=",
+  "js/flow.js": "sha256-34Kb2FOp+AaDzglmyyzjHgGejGDni7rQ59+eO3YTGUA=",
   "js/goal.js": "sha256-Vz2VkIGA+KqQleTLGNmRoD5IbFMnclPkS/BQwZ1iiK4=",
   "js/guard.js": "sha256-zmkk3tsORnGtPxlmmUlXXFeey19jzlHnCzA6Fi9Qipk=",
   "js/helper.js": "sha256-RZpT775HIxoh5Lb9qcLLd8tdn1240vln9Q/d+ZcYgc0=",
@@ -39,7 +39,7 @@ const FILES = {
   "js/screens/list.js": "sha256-PbPhOocCX6VkWr5HsuhLfCEtsKoEUIcvXt8BcrZIE3I=",
   "js/screens/notice.js": "sha256-5+tYkTgEojT3pQKtPBSMCB/SvpmMDxT8vB6r+NN2dbs=",
   "js/screens/number.js": "sha256-r+ynQ0qiIW/1oOHTDbZfivqcIM8+/bKKCY/ZAjqcDh0=",
-  "js/screens/owner.js": "sha256-80El87lkvpzmpnNjJ9+KIwA/9CnEuVWAoDoi/BzaLv8=",
+  "js/screens/owner.js": "sha256-KZza3rHJsGg7tqrw9JRzIv76f2cOHQ8p8dtTLuE3UU8=",
   "js/screens/profile.js": "sha256-iFilH/VmbuD9W8Xt+BrkzIsvLaEiNg+o7z+04Ye891g=",
   "js/screens/questions.js": "sha256-iCP+M3yjcxSXCswFKOlcnom08WBv+lC+5Va+kIHc/Pc=",
   "js/screens/remind.js": "sha256-ihXhxTs75IzxndQ+oDFfC2YZiFE+hjbplYBwmEnt8Ss=",
@@ -50,7 +50,7 @@ const FILES = {
   "js/screens/which.js": "sha256-QZk5ihxF42i4R2YLEe0K4BjOfUfxt9g3yzBQZ87lg1s=",
   "js/signin.js": "sha256-Au66avRFF6G6cwxVhyh9rBTcziO6JatJIbeUHnw+0Y4=",
   "js/store.js": "sha256-T5rcEvrXK6A7khs2MPw1mijvVQKcryfGepkgRbhmkrg=",
-  "js/sync.js": "sha256-C7MzGPLzxnEhrXszEpNVnaiW80hIos2vMLZ3yxjUA6E=",
+  "js/sync.js": "sha256-8XBH6KbsalWOXxdBXIY2s+5Zx1uo+LCSw0zyZ+LXHU8=",
   "js/time.js": "sha256-tYCqWttVB2Y3djO6yOYpkyt6CnRHw74Dad4tLSqrOvs=",
   "js/update.js": "sha256-Qaus5k1V/UeonOnJPd8xING7fWGLq4AepHV+pfpXUXA=",
   "js/version.js": "sha256-RU/1Dt/6iA5W7DZOCc0lqDP1bcWcftfdHZB6C4sDaoE=",

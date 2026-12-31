@@ -8,7 +8,7 @@ import { backButton } from './shared.js';
 const WHY = { self_made: 'Profile made by herself: never goes to Mom', maker_unknown: '"Profile made by" is blank or unclear: fill it in the tracker', duplicate: 'Same number as a profile on another site',
   not_released: 'Not released yet', no_number: 'No usable number yet', withdrawn: 'Removed', site_off: 'Site is Off', not_listed: 'Diary is not Yes' };
 const ALERT = { send_overdue: 'Biodata still not sent (from an earlier day)', closed_family_called: 'A closed family called', call_on_closed: 'A call was noted on a closed profile', changed_after_send: 'An answer was changed after the biodata went',
-  which_number: 'Wrong number, but not known which', call_while_send_due: 'A call was noted while the biodata was due', wrong_after_send: 'A number turned out wrong after one send',
+  which_number: 'Wrong number, but not known which', sent_elsewhere: 'Biodata went to a number that is no longer in the tracker', call_while_send_due: 'A call was noted while the biodata was due', wrong_after_send: 'A number turned out wrong after one send',
   no_whatsapp_number: 'No WhatsApp number', wrong_and_no_whatsapp: 'One number wrong, the other has no WhatsApp', call_later_for_number: 'Third "call later" while asking for a number', no_answer_follow_up: 'Three follow-up calls not picked', unknown_result: 'Unknown result' };
 const LINE = { sent: 'Biodata sent', noWa: 'Number not on WhatsApp', number: 'New WhatsApp number', reminder: 'Reminder sent', noCall: 'Said they did not call', changed: 'Answer changed', owner: 'Owner' };
 

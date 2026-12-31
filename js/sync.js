@@ -97,7 +97,7 @@ async function sendAll() {
     if (r.code === 'SIGN_IN') { sessionOver(); return true; }
     if (r.code === 'NET' || r.code === 'SLOW') { state.trouble = r.code === 'SLOW' ? 'slow' : await whyNoAnswer(); state.misses++; return true; }
     if (r.code === 'SETUP_NEEDED') state.trouble = 'setup';
-    if (item?.what === 'saveCall' && r.retry) held.add(girl(item)); // her calls go in their order: a later one waits for this one
+    if (['saveCall', 'event'].includes(item?.what) && r.retry) held.add(girl(item)); // hers go in their order: a later one waits for this one
     if (r.ok) did = true; else if (!r.dropped) bad = true;
     if (item) say('changed');
   }

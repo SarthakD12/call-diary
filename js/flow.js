@@ -17,12 +17,13 @@ const ORDER = { call: 0, number: 1, noWa: 2, sent: 3, reminder: 4, noCall: 5, ch
 export function held(p) {
   const maker = String(p.madeBy || '').trim();
   if (p.withdrawn) return 'withdrawn';
-  if (/^(self\b|herself|girl herself|by self)/i.test(maker)) return 'self_made';
+  if (/\b(self|myself|herself)\b/i.test(maker)) return 'self_made';
   if (!p.hasNumber) return 'no_number';
   if (!p.siteOn) return 'site_off';
   if (!p.diary) return 'not_listed';
   if (!p.released) return 'not_released';
-  if (!maker || /^(-+|n\/?a|unknown|blank|not (given|shown)\b.*|\(?blank\)?)$/i.test(maker)) return 'maker_unknown';
+  // Only words that say somebody else made it let it through; anything else waits for the owner.
+  if (/\b(unknown|not (given|shown|known))\b/i.test(maker) || !/\b(parents?|father|mother|guardian|brother|sister|siblings?|relatives?|family|uncle|aunt|cousin|friend)\b/i.test(maker)) return 'maker_unknown';
   if (p.duplicate) return 'duplicate';
   return '';
 }
@@ -86,7 +87,9 @@ function unpicked(s, c) {
 function callLater(s, c) {
   const when = c.date ? atIST(c.date, c.clock) : nextDay(c.at), will = c.laterBy === 'they' ? 'will_they' : 'will_we';
   s.rounds = 0;
-  if (s.base === 'decide' || s.base === 'after') { enter(s, 'deciding', c.at); s.base = 'decide'; s.due = when; s.follow = 0; return; }
+  if (s.base === 'decide' || s.base === 'after') { // after the biodata: a follow-up, still asked about if it is they who will call
+    enter(s, c.laterBy === 'they' ? 'will_they' : 'deciding', c.at); s.base = 'decide'; s.due = when; s.follow = 0; s.noDays = []; return;
+  }
   if (s.base === 'ask') { if (++s.askLater >= LIMIT) return needs(s, 'call_later_for_number', c.at); }
   else if (++s.later >= LIMIT) return toSend(s, 'both', c.at);
   enter(s, will, c.at); s.due = when; s.noDays = [];
@@ -133,19 +136,23 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
     else if (e.t === 'number') {
       if (!find(s, e.dial)) s.numbers.push({ dial: e.dial, whatsapp: e.dial.slice(1), show: e.show, note: '', abroad: !e.dial.startsWith('+91'), added: true, wrong: false, noWa: false, sent: false });
       else Object.assign(find(s, e.dial), { noWa: false });
-      if (s.stage === 'ask_number' || s.base === 'ask' || (s.stage === 'needs' && /whatsapp/.test(s.reason))) { s.base = 'first'; toSend(s, 'one', e.at); }
+      if (!FINAL.includes(s.stage) && (s.stage === 'ask_number' || s.base === 'ask' || (s.stage === 'needs' && /whatsapp/.test(s.reason)))) { s.base = 'first'; toSend(s, 'one', e.at); }
     } else if (e.t === 'noWa') { const n = find(s, e.dial); if (n) n.noWa = true; if (s.stage === 'send') settleSend(s, e.at); }
     else if (e.t === 'sent') {
-      const n = find(s, e.dial); if (n) n.sent = true; else s.numbers.forEach((x) => { if (!x.wrong && !x.noWa) x.sent = true; });
-      if (s.stage === 'send') settleSend(s, e.at);
+      s.anySent = true;
+      const n = find(s, e.dial);
+      if (n) n.sent = true;
+      else if (!e.dial) s.numbers.forEach((x) => { if (!x.wrong && !x.noWa) x.sent = true; }); // version 7 did not say which
+      else flag(s, 'sent_elsewhere'); // to a number that is no longer hers in the tracker; it confirms no other
+      if (s.stage === 'send') { if (!n && e.dial && s.sendTo === 'one') delivered(s, e.at); else settleSend(s, e.at); }
       else if (FINAL.includes(s.stage) || s.stage === 'needs') s.sentDay = s.sentDay || dayIST(e.at);
       else if (!s.sentDay) delivered(s, e.at); // it really went, whatever was corrected later
     } else if (e.t === 'reminder') { if (s.stage === 'waiting' && !s.remindedDay) s.remindedDay = dayIST(e.at); }
     else if (e.t === 'noCall') {
-      if (s.stage !== 'will_they' || dayIST(e.at) < dayIST(s.due)) continue;
+      if (s.stage !== 'will_they' || e.at < s.due) continue;
       if (!s.noDays.includes(dayIST(e.at))) s.noDays.push(dayIST(e.at));
       if (s.noDays.length >= LIMIT) { enter(s, 'call_them', e.at); }
-    } else if (e.t === 'changed') { if (s.sentDay) flag(s, 'changed_after_send'); }
+    } else if (e.t === 'changed') { if (s.sentDay || s.anySent) flag(s, 'changed_after_send'); }
     else if (e.t === 'owner') owner(s, e);
   }
   return s;

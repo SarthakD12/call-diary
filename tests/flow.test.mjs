@@ -203,3 +203,27 @@ test('every state has a way in, and every open state a way out', () => {
     assert.ok([...events(later)].some((e) => reduce(two, [...h, e]).stage !== stage), 'no way out of ' + stage);
   }
 });
+
+test('only a maker who is clearly somebody else is let through', () => {
+  const why = (madeBy) => held({ madeBy, hasNumber: true, siteOn: true, diary: true, released: true });
+  for (const m of ['Self', 'Created by herself', 'Myself']) assert.equal(why(m), 'self_made', m);
+  for (const m of ['', 'Unknown (site hides it)', 'Not shown on profile', 'Bureau', '-']) assert.equal(why(m), 'maker_unknown', m);
+  for (const m of ['Parent', 'Parents', 'Created by her brother', 'Sibling', 'Family']) assert.equal(why(m), '', m);
+});
+test('a send to a number that is not hers confirms no other number', () => {
+  const s = run([call('Share biodata', 0), { t: 'sent', dial: C, at: at(0, '11:00') }], two);
+  assert.ok(s.flags.includes('sent_elsewhere'));
+  assert.ok(s.numbers.every((n) => !n.sent));
+});
+test('a change after the first of two sends tells the owner', () => {
+  const s = run([1, 2, 3].map((d) => call('Call back later', d)).concat([{ t: 'sent', dial: A, at: at(3, '11:00') }, { t: 'changed', at: at(3, '12:00') }]), two);
+  assert.ok(s.flags.includes('changed_after_send'));
+});
+test('a number that arrives late does not reopen a closed profile', () => {
+  const s = run([call('Share biodata', 0), noWa(0, A), call('Not interested', 1), { t: 'number', dial: C, show: 'c', at: at(2, '10:00') }]);
+  assert.equal(s.stage, 'they_no');
+});
+test('after the biodata, "they will call" is still asked about', () => {
+  const s = run([call('Share biodata', 0), { t: 'sent', dial: A, at: at(0, '10:05') }, call('Call back later', 1, { laterBy: 'they', date: '2027-01-05', clock: '17:00' })]);
+  assert.equal(s.stage, 'will_they');
+});
