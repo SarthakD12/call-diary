@@ -324,6 +324,7 @@ function decide() {
 export async function open() {
   try { await opening(); } catch (e) { problem('opening', e); splash(false); if (!$('app').firstChild && $('signin').hidden) try { decide(); } catch { showNotice('busy'); } }
 }
+const KEPT_WAIT = 300;
 async function opening() {
   if (!sync.openCalls().length && !freshPlace() && await parts.update?.useNew().catch(() => false)) return;
   parts.update?.look(); S.touched = false; log('Opened');
@@ -331,7 +332,7 @@ async function opening() {
   splash(true);
   const slow = setTimeout(() => splash(true, W.opening), 1500);
   const work = sync.pump().then(sync.refresh);
-  await Promise.race([work, pause(!state.data ? 90000 : navigator.onLine === false ? 0 : 4000)]);
+  await Promise.race([work, pause(!state.data ? 90000 : navigator.onLine === false ? 0 : KEPT_WAIT)]); // with kept lists she is not held at the first picture: the helper takes 6 s or more
   clearTimeout(slow);
   if (S.screen !== 'signin' || !state.ended) decide();
   if (!await work && !S.touched && ['home', 'questions', 'notice', 'send'].includes(S.screen)) decide(); else soon(); // came late: the questions still come first, unless she has begun

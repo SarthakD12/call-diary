@@ -25,6 +25,9 @@ def t_call_held_back(p):
 def t_send_held_back(p):
     real(p); call_s1(p); pick(p, 'Share biodata'); f.FORCE[0] = {'ok': True, 'eligible': False}; f.slow(p, 6000); save(p); wait(p, 7000)
     check('T5 held back: no send', quick(p, 'a.send') == 0 if has(p, 'a.send') else True, str(f.links(p)) + text(p))
+def t_open_shows_kept_lists(p):
+    real(p); f.slow(p, 7000); import time; a = time.time(); p.reload(); p.wait_for_selector('.tile', timeout=20000); took = time.time() - a
+    check('T6 reopened with kept lists: Home without waiting 4 s for the helper', took < 2, f'{took:.1f} s')
 only = sys.argv[2:]
 with sync_playwright() as pw:
     b = pw.chromium.launch()
