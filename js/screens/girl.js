@@ -1,18 +1,18 @@
 // The profile first; the numbers and the call buttons at the end.
-import { h, icon, both, above, beside, slash } from '../dom.js';
+import { h, icon, both, beside, slash } from '../dom.js';
 import { W } from '../words.js';
 import { callLink, chatLink } from '../phone.js';
 import { backButton, homeButton, topBar, nameLine, profile, siteLink, stands, amberBox } from './shared.js';
 
-/** One card for a number: the number, then Call and WhatsApp. Abroad, the WhatsApp call comes first and large. */
+/** One row for a number: the number, then Call and WhatsApp. Abroad, the WhatsApp one is the filled one: it is the way to call. */
 function numberButtons(app, g, n) {
   const call = (e) => app.reach(e, g, () => { app.demoNote('call', n.show); app.startCall(g, n.show, 'we', 'girl'); });
-  const small = (cls, pic, words, props) => h('a.act-btn', { class: cls, rel: 'noreferrer', ...props }, icon(pic, 24), words);
-  const chat = !n.noWa && small('other', 'chat', 'WhatsApp', { href: chatLink(n), 'aria-label': slash(['WhatsApp खोलें', 'Open WhatsApp']) + ' ' + n.show, onclick: (e) => app.reach(e, g, () => app.demoNote('chat', n.show)) });
-  const shown = h('div.num', null, n.show, n.note && h('span.en', null, n.note));
-  if (n.abroad && !n.noWa) return h('div.number', null, h('div.num', null, n.show, h('span.en', null, [W.abroad, n.note].filter(Boolean).join(', '))),
-    h('a.call.big-act', { href: chatLink(n), rel: 'noreferrer', onclick: call }, above('chatcall', 30), W.chatCall), small('other', 'call', W.phoneCall[0], { href: callLink(n), onclick: call }), h('div.wide.t18', null, W.chatCallHow[0], h('br'), W.chatCallHow[1]));
-  return h('div.number', null, shown, small('call', 'call', W.callShort, { href: callLink(n), onclick: call, 'aria-label': W.call + ' ' + n.show }), chat);
+  const act = (cls, pic, words, props) => h('a.act-btn', { class: cls, rel: 'noreferrer', ...props }, icon(pic, 20), words);
+  const abroad = n.abroad && !n.noWa, long = n.show.length > 19 ? 'longer' : n.show.length > 16 ? 'long' : '';
+  const phone = act(abroad ? 'call other' : 'call full', 'call', W.callShort, { href: callLink(n), onclick: call, 'aria-label': W.call + ' ' + n.show });
+  const chat = abroad ? act('call full', 'chat', 'WhatsApp', { href: chatLink(n), onclick: call, 'aria-label': W.chatCall + ' ' + n.show })
+    : !n.noWa && act('other', 'chat', 'WhatsApp', { href: chatLink(n), 'aria-label': slash(['WhatsApp खोलें', 'Open WhatsApp']) + ' ' + n.show, onclick: (e) => app.reach(e, g, () => app.demoNote('chat', n.show)) });
+  return h('div.number', null, h('div.num', null, h('span.digits', { class: long }, n.show), n.note && h('span.en', null, n.note)), phone, chat);
 }
 
 export function show(app) {

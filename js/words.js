@@ -121,7 +121,7 @@ export const W = {
   manglik: (m) => /^no$/i.test(m) ? 'नहीं / No' : /^yes$/i.test(m) ? 'हाँ / Yes' : m,
   madeByHerself: 'लड़की ने खुद बनाई, नंबर उनका अपना हो सकता है / Made by herself, may be her number', madeByParents: 'माता-पिता ने बनाई / Made by parents', madeBy: (x) => 'प्रोफ़ाइल इन्होंने बनाई / Made by: ' + x,
   closeProfile: ['प्रोफ़ाइल बंद करें', 'Close the profile'], openSite: ['साइट पर प्रोफ़ाइल खोलें', 'Open profile on the site'],
-  call: 'कॉल करें / Call', callShort: 'कॉल', chat: ['WhatsApp', 'खोलें / Open'], chatCall: 'WhatsApp कॉल / Call', phoneCall: ['फ़ोन कॉल', 'Phone call'], abroad: 'विदेश', chatCallHow: ['WhatsApp खुलेगा, ऊपर फ़ोन का निशान दबाएँ', 'WhatsApp opens; press the phone sign at the top'],
+  call: 'कॉल करें / Call', callShort: 'कॉल', chat: ['WhatsApp', 'खोलें / Open'], chatCall: 'WhatsApp कॉल / Call',
 
   // Asked first, so that one tap can not do it
   confirmNo: ['नहीं, वापस जाएँ', 'No, go back'], confirmYes: ['हाँ, पक्का है', 'Yes, I am sure'],

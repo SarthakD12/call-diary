@@ -3,7 +3,7 @@
 import json, sys
 import fixes
 from playwright.sync_api import sync_playwright
-from fixes import wait, tap, text, title, has, answer_all, start, reopen, girl, pick, save, yes, check, num, real, call_s1, owed, context
+from fixes import wait, tap, text, title, has, answer_all, start, reopen, girl, pick, save, yes, check, num, real, call_s1, owed, context, hold
 # The helper's answer to "check" can be replaced, to stand for a busy or refusing helper.
 FORCE, inner = [None], fixes.helper
 def helper(**m):
@@ -160,13 +160,39 @@ def t_busy_midnight_retry(p):
     call_s1(p); pick(p, 'Did not pick'); save(p); check('R4 before midnight: tomorrow', 'tomorrow' in text(p), text(p))
     shift(p, day - ist + 60e3); reopen(p, False); check('R4 after midnight it does not still say tomorrow', 'tomorrow' not in text(p), title(p) + text(p))
 
+# One number, one row: number, call, WhatsApp. Made-up numbers.
+ROWS = ['+1 202 555 0143', '+971 50 000 0143', '+44 7700 900143', '+353 85 000 000143']
+ROW = """()=>[...document.querySelectorAll('.number')].map(c=>{const d=c.querySelector('.digits'),b=[...c.querySelectorAll('a')].map(a=>a.getBoundingClientRect()),n=d.getBoundingClientRect(),s=getComputedStyle(d);
+return {show:d.textContent,one:d.getClientRects().length===1&&n.height<2*parseFloat(s.fontSize),fits:n.right<=b[0].left&&d.parentElement.scrollWidth<=d.parentElement.clientWidth,row:b.every(r=>r.top<n.bottom&&r.bottom>n.top),
+size:b.map(r=>Math.round(r.width)+'x'+Math.round(r.height)).join(' '),font:parseFloat(s.fontSize),full:[...c.querySelectorAll('a')].map(a=>getComputedStyle(a).backgroundColor!=='rgb(255, 255, 255)'),
+words:[...c.querySelectorAll('a')].map(a=>a.innerText),text:c.innerText,height:c.getBoundingClientRect().height,wide:document.documentElement.scrollWidth<=innerWidth}})"""
+def r_number_rows(p):
+    kept = dict(fixes.GIRLS)
+    fixes.GIRLS.clear(); fixes.GIRLS['Shaadi.com'] = [{'id': 'S1', 'contact': ', '.join([num(1)] + ROWS)}]
+    try:
+        for width in (360, 320):
+            p.set_viewport_size({'width': width, 'height': 800}); real(p)
+            tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '.row:has-text("Test S1")'); got = p.evaluate(ROW)
+            check(f'N {width}px: a row for each number', len(got) == 5, str(got)[:300])
+            for i, r in enumerate(got):
+                name = f'N {width}px {r["show"]}'
+                check(name + ': one line, beside both buttons', r['one'] and r['fits'] and r['row'] and r['wide'] and r['height'] < 90, str(r))
+                check(name + ': two small buttons of one size', r['size'] == '56x52 56x52' and r['words'][1] == 'WhatsApp', str(r))
+                check(name + ': the filled one', r['full'] == ([True, False] if i == 0 else [False, True]), str(r['full']))
+                check(name + ': nothing else in the card', 'विदेश' not in r['text'] and 'opens' not in r['text'], r['text'])
+            check(f'N {width}px: 18px unless very long', [r['font'] for r in got[:4]] == [18, 18, 18, 18], str([r['font'] for r in got]))
+        tap(p, '.number >> nth=1 >> a >> nth=1')
+        check('abroad: WhatsApp is still a call that is noted', p.evaluate('__links')[-1] == 'https://wa.me/12025550143' and has(p, '.result'), str(p.evaluate('__links')))
+    finally:
+        fixes.GIRLS.clear(); fixes.GIRLS.update(kept); p.set_viewport_size({'width': 390, 'height': 800})
+
 if __name__ == '__main__':
     only = sys.argv[2:]
     with sync_playwright() as p:
         b = p.chromium.launch()
         for name, f in list(globals().items()):
-            if name.startswith('t_') and (not only or name in only):
-                ctx, page = context(b, real=name.startswith(('t_busy', 't_offline')))
+            if name.startswith(('t_', 'r_')) and (not only or name in only):
+                ctx, page = context(b, real=name.startswith(('t_busy', 't_offline', 'r_')))
                 if name.startswith(('t_busy', 't_offline')): page.add_init_script(OFF)
                 try: f(page)
                 except Exception as e: check(name + ' ran', False, str(e))
