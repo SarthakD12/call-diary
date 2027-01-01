@@ -8,7 +8,7 @@ let w;
 const hash = (t) => crypto.createHash('sha256').update(t).digest('hex');
 for await (const line of readline.createInterface({ input: process.stdin })) {
   const m = JSON.parse(line); let out = null;
-  if (m.cmd === 'reset') w = world({ girls: m.girls, settings: { "Son's first name": 'Sample', "Mother's full name": 'Sample Mum', 'Biodata link': 'https://example.test/b', 'Photos link': 'https://example.test/p' } }); // made up, so that the message is ready
+  if (m.cmd === 'reset') w = world({ girls: m.girls, settings: { "Son's first name": 'Sample', "Mother's full name": 'Sample Mum', 'Biodata link': 'https://example.test/b', 'Photos link': 'https://example.test/p', ...m.settings } }); // made up, so that the message is ready
   else if (m.cmd === 'post') {
     w.tick(m.now - w.now); w.context.SETTING_ROWS = w.context.RESULT_ROWS = null;
     const req = JSON.parse(m.body);
