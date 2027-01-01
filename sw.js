@@ -2,9 +2,13 @@
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
 <<<<<<< HEAD
-const NAME = 'call-diary-9-de45a734';
+<<<<<<< HEAD
+const NAME = 'call-diary-9-358c8684';
 =======
 const NAME = 'call-diary-8-26712be9';
+>>>>>>> origin/v8-local
+=======
+const NAME = 'call-diary-8-fa47284d';
 >>>>>>> origin/v8-local
 const FILES = {
   "./": "sha256-086veDJQUr9xe3cunyRi7qkP4+PwHK6OE3X9dYWnZzc=",
@@ -21,7 +25,7 @@ const FILES = {
   "js/calls.js": "sha256-sUiI3vr3xXSE9lGImLav1KnFBb7LX0FJ8MMqiJT5mOg=",
   "js/demo.js": "sha256-JhjuzLANI6WbF8ymcFVMQBHh8T3Lvqu8Nvj0xvxDHyQ=",
   "js/dom.js": "sha256-uVqCpFZABoOpMAu8lTOkWDN1XV2YRBLXGGAPXnhlHbM=",
-  "js/flow.js": "sha256-fZWj+3xgQ+DclxLcp4gD60UgjD/Ynfi2ulo2snOuCUY=",
+  "js/flow.js": "sha256-cqYxPa0Keboa2G21p7nHAYFurvDKCa4DI4ExZ7s2gxo=",
   "js/goal.js": "sha256-WxFsgMXVBZAMqkNK39/0dfJimeNJYgtrJtDYrbfw0xA=",
   "js/guard.js": "sha256-zmkk3tsORnGtPxlmmUlXXFeey19jzlHnCzA6Fi9Qipk=",
   "js/helper.js": "sha256-dI06WRY5IJedng0tkOybO1EgLgVlm3LEjXNuOz60q1M=",
