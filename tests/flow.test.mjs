@@ -308,3 +308,8 @@ test('"not available" in two profiles is not something they share', () => {
   assert.equal(likelySame(she, { ...she }), null);
   assert.equal(likelySame({ name: 'Not Available', age: '27', city: 'Delhi' }, { name: 'Not Available', age: '27', city: 'Delhi' }), null);
 });
+
+test('"Not available on profile" is not something two profiles share', () => {
+  const she = { name: 'Asha Rawat', age: '27', education: 'Not available on profile', job: 'Not available on profile' };
+  assert.equal(likelySame(she, { ...she }), null);
+});

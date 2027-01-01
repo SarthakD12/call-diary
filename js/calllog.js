@@ -28,7 +28,7 @@ function read() {
   history.replaceState(history.state, '', location.pathname + location.search);
   if (m[1] === 'r') { held(m[2]); return true; }
   if (m[1] === 'choose') { choose = true; return true; } // "Not in this list", tapped in the companion
-  if (m[1] === 'nocompanion') lost = true;
+  if (m[1] === 'nocompanion' && m[2] === '2') lost = true; // a "Call" that found no companion, not a list
   store.putShared('phonelist', m[1] === 'companion');
   // "2" and a 43-letter code: the second companion. The code goes back with every request that does something on the phone.
   const pair = m[1] === 'companion' && /^2([A-Za-z0-9_-]{43})$/.exec(m[2]);
@@ -46,6 +46,7 @@ export const version = () => !installed() ? 0 : store.getShared('pair', '') ? 2 
 let choose = false, lost = false;
 /** True after a tap found no companion to open (it was removed): that tap did not reach the dialler. */
 export const gone = () => lost;
+export const goneSeen = () => { lost = false; };
 export const wantsName = () => choose;
 export const nameTaken = () => { choose = false; };
 const here = () => location.origin + location.pathname + location.search;
@@ -53,7 +54,7 @@ const open = (url) => { const a = document.createElement('a'); a.href = url; doc
 /** An address that only the companion opens. Everything in it stays on the phone. */
 export function companionUrl(host, extras) {
   const more = Object.entries(extras).filter(([, v]) => v).map(([k, v]) => `S.${k}=${encodeURIComponent(v)};`).join('');
-  return `intent://${host}#Intent;scheme=calldiary;package=in.calldiary.calls;${more}S.browser_fallback_url=${encodeURIComponent(here() + '#nocompanion=1')};end`;
+  return `intent://${host}#Intent;scheme=calldiary;package=in.calldiary.calls;${more}S.browser_fallback_url=${encodeURIComponent(here() + '#nocompanion=' + (host === 'call' ? 2 : 1))};end`;
 }
 /** The address behind "Call": the companion saves the contacts, shows her card and opens the dialler. */
 export const callUrl = (data) => companionUrl('call', { p: store.getShared('pair', ''), d: JSON.stringify(data) });

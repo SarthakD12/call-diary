@@ -28,6 +28,7 @@ export function sessionOver() {
   if (state.ended) return;
   state.ended = true; state.session = ''; setSession(''); store.delShared('session');
   for (const k of ['lists', 'place', 'log', 'closed', 'pad']) store.del(k); // nothing about the girls stays, except what she entered and is not saved yet
+  void photos.clear();
   say('ended');
 }
 

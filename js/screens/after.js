@@ -27,7 +27,7 @@ export function show(app) {
   form.changed = () => { form.dress?.(); box.readOnly = go.disabled = true; go.classList.remove('primary'); go.classList.add('off'); go.textContent = slash(W.finishSpeaking); };
   return [
     about(app, g),
-    app.redial(g, c) && h('a.btn.big.green', { id: 'redial', href: app.redial(g, c) }, both(W.redial)),
+    app.redial(g, c) && h('a.btn.big.green', { id: 'redial', href: app.redial(g, c), onclick: (e) => app.reach(e, g, app.redialled) }, both(W.redial)),
     h('div', null, h('h1.t27', null, W.happened[0], h('div.t20.plain', null, W.happened[1])), h('div.t18.plain', null, old && [h('b.old-call', null, slash(W.oldCall(day, app.world.today))), h('br')], slash(fullDate(old ? day : app.world.today)), h('br'), c.whoCalled === 'they' ? (c.messaged ? W.theyWrote : W.theyCalled) : W.youCalled(c.number + (note ? ` (${note})` : '')), c.fixes && [h('br'), h('b', null, W.changing)], c.already && [h('br'), h('b', null, W.already)])),
     h('div.choices', null, known.map((r) => h('button.choice.result', { class: r.result === c.result ? 'on' : '', 'aria-pressed': String(r.result === c.result), onclick: () => { const first = !app.call?.result; app.change({ result: r.result, date: '', clock: '', laterBy: '' }); if (first && !['again', 'wrong'].includes(r.does)) app.showMic(); } }, both(r.hindi ? [r.hindi, r.result] : [r.result, ''])))),
     box, clear, mic,

@@ -254,8 +254,10 @@ const COMMON = new Set(('the and for with of in at to is are was not given shown
   'private limited ltd pvt company firm corporate sector business government govt service services professional retired homemaker housewife house wife ' +
   'available provided specified disclosed mentioned visible applicable filled unknown ' +
   'brother brothers sister sisters married unmarried younger elder studying student father mother parents family india indian other none name').split(' '));
-const NOTHING = /^\W*(not\b.*\b(available|specified|provided|mentioned|disclosed|visible|shown|filled|applicable)|n\.?\/?a\.?|nil|none|unknown)\W*$/i;
-const filled = (v) => NOTHING.test(String(v || '')) ? '' : String(v || '');
+// "Not available on profile" and the like say nothing, so they are never something two profiles share.
+const NOT_SAID = /\bnot\s+(?:yet\s+)?(?:available|specified|provided|mentioned|disclosed|visible|shown|filled|applicable)\b(?:\s+(?:on|in|by)\s+(?:the\s+)?(?:profile|site|user|member))?/gi;
+const NOTHING = /^\W*(n\.?\/?a\.?|nil|none|unknown)\W*$/i;
+const filled = (v) => NOTHING.test(String(v || '')) ? '' : String(v || '').replace(NOT_SAID, ' ').trim();
 const words = (v) => filled(v).toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, ' ').split(/\s+/).filter((x) => x.length > 2 && !/^\d+$/.test(x) && !COMMON.has(x));
 const shared = (a, b) => words(a).some((x) => words(b).includes(x));
 

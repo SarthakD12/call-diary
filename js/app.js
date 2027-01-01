@@ -26,7 +26,7 @@ const nothing = { ...readReply({}), progressAt: 0 };
 export const screens = {}; // name: function that gives what to show. Filled by main.js from screens/
 export const parts = { goal: null, voice: null, update: null, log: null, calllog: null, demo: null }; // may be missing: the app goes on without them
 const S = { screen: '', site: '', key: '', call: '', done: null, undo: '', openedAt: 0, notice: '', outNote: '', outBusy: false, touched: false,
-  tab: '', peek: '', kind: '', pickedKey: '', came: null, hold: null, pad: '', padCall: '', picked: '', telling: false, told: false, report: '', four: null, confirm: null };
+  tab: '', peek: '', redialFor: '', kind: '', pickedKey: '', came: null, hold: null, pad: '', padCall: '', picked: '', telling: false, told: false, report: '', four: null, confirm: null };
 let calls = null, waCalls = null; // the phone's recent calls, once asked for
 
 const data = () => state.data || { ...nothing, progressAt: now() };
@@ -75,7 +75,11 @@ export const app = {
   get calls() { if (calls === null) { calls = undefined; recentCalls().then((x) => { calls = x; if (S.screen === 'someone') draw(); }); } return calls === undefined ? null : calls; },
   inDays: (n) => addDays(dayIST(now()), n),
   photoOf: (g) => photos.of(g),
-  redial: (g, c) => { const n = parts.calllog?.gone?.() && now() - c.start < 3 * MINUTE && g.numbers.find((x) => x.show === c.number); return n ? callLink(n) : null; },
+  redial: (g, c) => { // only for the call whose own tap found no companion
+    if (parts.calllog?.gone?.()) { parts.calllog.goneSeen(); if (now() - c.start < MINUTE) S.redialFor = c.callId; }
+    const n = S.redialFor === c.callId && g.numbers.find((x) => x.show === c.number); return n ? callLink(n) : null;
+  },
+  redialled: () => { S.redialFor = ''; draw(); },
   allowNo: () => { store.putShared('allowAsked', true); app.home(); },
   allowYes: () => { store.putShared('allowAsked', true); parts.calllog?.openSetup(); app.home(); },
   get waList() { return parts.calllog?.version?.() === 2 ? parts.calllog : null; },
@@ -201,7 +205,7 @@ function broken() {
 }
 function build() {
   app.world = world();
-  if (state.session && !state.ended && S.screen) void photos.want(app.world.all, ask, () => soon()); // what is missing comes by itself
+  if (state.session && !state.ended && state.data && S.screen) void photos.want(app.world.all, ask, () => soon()); // what is missing comes by itself
   if (S.screen && !WHILE_OWED.includes(S.screen) && !(S.screen === 'owner' && data().role === 'owner') && app.owed()) { S.screen = 'send'; S.call = ''; } // the owner's view stays open to him
   if (S.screen === 'send' && app.owed()) S.key = app.owed().key;
   try { return h('div.page', null, screens[S.screen](app)); } catch (e) { problem('screen ' + S.screen, e); return h('div.page', null, broken()); }

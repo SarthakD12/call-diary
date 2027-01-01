@@ -11,10 +11,12 @@ let db = null, busy = false, waitUntil = 0, round = 0;
 
 const done = (request) => new Promise((ok, no) => { request.onsuccess = () => ok(request.result); request.onerror = () => no(request.error); });
 function open() {
+  const mine = round; // signed out while it was reading: what was read is not taken
   return db ||= (async () => {
     const r = indexedDB.open(NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'key' });
     const d = await done(r);
-    for (const x of await done(d.transaction('p').objectStore('p').getAll())) if (!kept.has(x.key)) kept.set(x.key, x);
+    const all = await done(d.transaction('p').objectStore('p').getAll());
+    if (mine === round) for (const x of all) if (!kept.has(x.key)) kept.set(x.key, x);
     return d;
   })().catch(() => null); // no room or blocked: photos are kept only while the app is open
 }
@@ -26,15 +28,15 @@ export const of = (g) => { const x = g.photo && kept.get(g.key); return x && x.t
 /** Fetches what is missing, a few at a time, and forgets those who have left the lists. tell(): something new is there. */
 export async function want(girls, ask, tell) {
   if (busy) return;
-  if (girls.length) { // those who have left the lists, or have no photo any more, are forgotten at once
-    const here = new Set(girls.filter((g) => g.photo).map((g) => g.key));
-    for (const key of [...kept.keys()]) if (!here.has(key)) { kept.delete(key); write((s) => s.delete(key)); }
-  }
+  const from = round;
+  await open();
+  if (busy || from !== round) return;
+  const here = new Set(girls.filter((g) => g.photo).map((g) => g.key)); // whoever left the lists, or has no photo any more, is forgotten at once
+  for (const key of [...kept.keys()]) if (!here.has(key)) { kept.delete(key); write((s) => s.delete(key)); }
   if (Date.now() < waitUntil || !girls.some(stale)) return;
   busy = true;
   const mine = round;
   try {
-    await open();
     for (;;) {
       const missing = girls.filter(stale).slice(0, AT_ONCE);
       if (!missing.length || mine !== round) break;
