@@ -61,7 +61,7 @@ function answer(action, req) {
   else if (action === 'load') {
     Object.assign(out, { girls: db.girls.map((g) => ({ ...g, photo: PHOTOS[g.id] ? 'sample' : '' })), progress: db.progress, savedCalls: Object.keys(db.saved), sites: SITES.map((site) => ({ site, count: db.girls.filter((g) => g.site === site).length })),
       messages: Object.fromEntries(SITES.map((site) => [site, { parents: parents(site), herself: herself(site), ready: true, cold: cold(site), coldReady: true, tried: 'I tried calling you but could not reach you.' }])),
-      reminderMessage: "Hello Sir/Ma'am, I had shared my son's biodata. Please let us know when you get time.", settings: { features: { goal: db.reward } },
+      settings: { features: { goal: db.reward } },
       ...(params.has('owner') ? { role: 'owner', held: db.held, reports: db.reports } : {}) });
   } else if (action === 'saveCall' && !db.saved[req.callId]) {
     db.saved[req.callId] = true; change('saveCall', req);

@@ -48,6 +48,9 @@ export function readProgress(p) {
     reward: count(p.reward), wonToday: p.wonToday === true, daysInARow: count(p.daysInARow), wonThisMonth: count(p.wonThisMonth) };
 }
 
+/** The day-3 reminder when the tracker's "App settings" has no "Reminder message" of its own. */
+export const REMINDER = 'नमस्ते जी, कुछ दिन पहले मैंने अपने बेटे का बायोडेटा भेजा था। समय मिले तो देखकर बताइएगा। धन्यवाद।';
+
 export function readReply(r) {
   const set = object(r.settings), on = object(set.features), messages = object(r.messages);
   const results = list(r.results).filter((x) => text(x.result) && DOES.includes(x.does)).map((x) => ({ result: x.result, hindi: text(x.hindi), does: x.does, icon: text(x.icon) }));
@@ -60,7 +63,7 @@ export function readReply(r) {
     results: results.length ? results : FIRST_RESULTS,
     settings: { askAgainHours: set.askAgainHours > 0 ? +set.askAgainHours : 3, quickTimes: quick.length ? quick : ['11:00', '14:00', '17:00', '20:00'], whatsappAfter: set.whatsappAfter >= 1 ? +set.whatsappAfter : 3,
       goal: on.goal !== false, voice: on.voice !== false, questions: on.questions !== false, biodataReminder: on.biodataReminder !== false, whatsapp: on.whatsapp !== false, log: on.log !== false, contacts: on.contacts !== false },
-    reminder: text(r.reminderMessage), role: r.role === 'owner' ? 'owner' : 'caller',
+    reminder: text(r.reminderMessage).trim() || REMINDER, role: r.role === 'owner' ? 'owner' : 'caller',
     reports: r.role === 'owner' && Array.isArray(r.reports) ? r.reports.map(text) : [],
     held: r.role === 'owner' ? list(r.held).map((x) => ({ site: text(x.site), id: text(x.id), name: text(x.name), why: text(x.why), madeBy: text(x.madeBy), called: x.called === true })) : [],
     savedCalls: Array.isArray(r.savedCalls) ? r.savedCalls.map(text) : [], // already in the tracker, though this phone may not know it yet
