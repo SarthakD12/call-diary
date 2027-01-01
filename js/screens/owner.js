@@ -6,7 +6,7 @@ import { said } from '../words.js';
 import { backButton, avatar } from './shared.js';
 
 const WHY = { self_made: 'Profile made by herself: never goes to Mom', maker_unknown: '"Profile made by" is blank or unclear: fill it in the tracker', duplicate: 'Same number as a profile on another site',
-  not_released: 'Not released yet', no_number: 'No usable number yet', withdrawn: 'Removed', site_off: 'Site is Off', not_listed: 'Diary is not Yes' };
+  likely_same: 'Looks like the same girl on another site', not_released: 'Not released yet', no_number: 'No usable number yet', withdrawn: 'Removed', site_off: 'Site is Off', not_listed: 'Diary is not Yes' };
 const ALERT = { send_overdue: 'Biodata still not sent (from an earlier day)', closed_family_called: 'A closed family called', call_on_closed: 'A call was noted on a closed profile', changed_after_send: 'An answer was changed after the biodata went',
   which_number: 'Wrong number, but not known which', sent_elsewhere: 'Biodata went to a number that is no longer in the tracker', call_while_send_due: 'A call was noted while the biodata was due', wrong_after_send: 'A number turned out wrong after one send',
   no_whatsapp_number: 'No WhatsApp number', wrong_and_no_whatsapp: 'One number wrong, the other has no WhatsApp', call_later_for_number: 'Third "call later" while asking for a number', no_answer_follow_up: 'Three follow-up calls not picked', unknown_result: 'Unknown result' };
@@ -38,6 +38,8 @@ export function show(app) {
   } else if (tab === 'held') {
     const going = new Set(app.waiting().filter((x) => x.data.event?.t === 'release').map((x) => x.data.site + x.data.girlId)), held = data.held.filter((x) => !going.has(x.site + x.id));
     body = held.length ? held.map((x) => card(x, h('div.t18.bold', null, WHY[x.why] || x.why), h('div.t18', null, 'Profile made by: ' + (x.madeBy || 'blank')),
+      x.like && h('div.t18.line', null, `Like ${x.like.name}, ${x.like.site}. Same: ${x.like.match.join(', ')}. Nothing is merged or deleted.`),
+      x.like && h('button.btn.small.green.notsame', { onclick: () => app.notSame(x) }, 'Different girls: show her to Mom'),
       x.called && h('div.t18.bold', null, 'A call was noted while she was held back'),
       ['not_released', 'duplicate'].includes(x.why) && h('button.btn.small.green.release', { onclick: () => app.release(x) }, 'Release to Mom'),
       x.why === 'withdrawn' ? h('button.btn.small.line-dark.restore', { onclick: () => app.ownerHeld(x, 'restore') }, 'Put back') : h('button.btn.small.line-dark.reject', { onclick: () => app.ownerHeld(x, 'withdraw') }, 'Remove'))) : none('Nobody is held back.');

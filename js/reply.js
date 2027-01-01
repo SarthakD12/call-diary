@@ -65,7 +65,8 @@ export function readReply(r) {
       goal: on.goal !== false, voice: on.voice !== false, questions: on.questions !== false, biodataReminder: on.biodataReminder !== false, whatsapp: on.whatsapp !== false, log: on.log !== false, contacts: on.contacts !== false },
     reminder: text(r.reminderMessage).trim() || REMINDER, role: r.role === 'owner' ? 'owner' : 'caller',
     reports: r.role === 'owner' && Array.isArray(r.reports) ? r.reports.map(text) : [],
-    held: r.role === 'owner' ? list(r.held).map((x) => ({ site: text(x.site), id: text(x.id), name: text(x.name), why: text(x.why), madeBy: text(x.madeBy), called: x.called === true })) : [],
+    held: r.role === 'owner' ? list(r.held).map((x) => ({ site: text(x.site), id: text(x.id), name: text(x.name), why: text(x.why), madeBy: text(x.madeBy), called: x.called === true,
+      like: x.why === 'likely_same' && x.like ? { site: text(x.like.site), id: text(x.like.id), name: text(x.like.name), match: Array.isArray(x.like.match) ? x.like.match.map(text) : [] } : null })) : [],
     savedCalls: Array.isArray(r.savedCalls) ? r.savedCalls.map(text) : [], // already in the tracker, though this phone may not know it yet
     openCalls: list(r.unfinishedCalls).filter((c) => text(c.callId) && text(c.site) && text(c.girlId)),
     forSon: list(r.forSon).map((x) => ({ what: text(x.what), site: text(x.site), girlId: text(x.girlId) })), son: text(r.son), sonHindi: text(r.sonHindi), notes: Array.isArray(r.settingsProblems) ? r.settingsProblems.map(text) : []

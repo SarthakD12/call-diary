@@ -42,7 +42,7 @@ function beginning(real, start) {
   ];
   if (start === 'send') girls[4].history = [call(0, 'Share biodata', 6)];
   return { ahead: t - real, progress: { goal: 5, goalTime: '18:00', reward: 100, daysInARow: 2, wonThisMonth: 200 }, progressDay: dayOf(t), saved: {}, seen: {}, girls, reports: [], reward: true,
-    held: [{ site: shaadi, id: 'D4', name: 'Pooja Rawat', why: 'self_made', madeBy: 'Self' }, { site: jeevan, id: 'H1', name: 'Simran Kala', why: 'not_released', madeBy: 'Parents' }, { site: jeevan, id: 'H2', name: 'Aditi Sati', why: 'maker_unknown', madeBy: '' }] };
+    held: [{ site: jeevan, id: 'H3', name: 'Meera Joshi', why: 'likely_same', madeBy: 'Parents', like: { site: maangal, id: 'D2', name: 'Meera Joshi', match: ['name', 'age', 'height', 'city', 'education'] } }, { site: shaadi, id: 'D4', name: 'Pooja Rawat', why: 'self_made', madeBy: 'Self' }, { site: jeevan, id: 'H1', name: 'Simran Kala', why: 'not_released', madeBy: 'Parents' }, { site: jeevan, id: 'H2', name: 'Aditi Sati', why: 'maker_unknown', madeBy: '' }] };
 }
 
 const text = (yours, middle) => (site) => `Hello Sir/Ma'am,\n\nI am [name]'s mother. ${middle.replace('{site}', site)} I am sharing my son's biodata and photos for your reference.\n\nBiodata: [Google Drive link]\nPhotos: [Google Drive link]\nHis ${site} ID: [ID]\n\nIn case you are interested in taking this forward, please share ${yours} biodata and photos too.\n\nRegards,\n[mother's name]`;
@@ -76,6 +76,7 @@ function answer(action, req) {
     db.seen[req.eventId] = true;
     if (req.event.t === 'report') db.reports.push(req.event.remark);
     else if (req.event.t === 'reward') db.reward = req.event.act === 'On';
+    else if (req.event.t === 'owner' && req.event.act === 'notsame') db.held = db.held.filter((x) => !(x.id === req.girlId && x.site === req.site));
     else if (req.event.t === 'release') { db.held = db.held.filter((x) => x.id !== req.girlId); change('event', req); }
     else if (req.event.t === 'owner' && db.held.some((x) => x.id === req.girlId && x.site === req.site)) {
       for (const x of db.held) if (x.id === req.girlId && x.site === req.site) {

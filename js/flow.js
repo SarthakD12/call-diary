@@ -236,3 +236,75 @@ export function alerts(s, now) {
 }
 /** "Change this" is for the same India-time day only. */
 export const canChange = (savedAt, now) => dayIST(savedAt) === dayIST(now);
+
+/* ---------- The same girl on two sites ---------- */
+// The rule, in full (the owner decides every case; nothing is ever merged or deleted):
+//   Never the same, when both say it: different birth dates, ages more than 1 apart, or heights more than 2 inches apart.
+//   Names agree when the first names are equal and the surnames are equal, one is the other's first letter, or one is missing.
+//   Points, one each: height within 1 inch, same city, a shared education word, a shared job word, a shared family word
+//   (parents' work, brothers and sisters, native place, gotra). Everyday words ("manager", "B.Tech", "homemaker") do not count.
+//   Likely the same girl when
+//     names agree and the birth dates are equal; or
+//     first name and surname are equal, the ages fit, and there are 2 points; or
+//     names agree (a surname missing or only a letter), the ages fit, and there are 3 points, one of them education, job or family; or
+//     the names do not agree or are missing, the birth dates are equal, the heights fit and there are 3 points.
+const COMMON = new Set(('the and for with of in at to is are was not given shown yes year years lpa lakh lakhs per annum salary income rs inr ' +
+  'btech mtech bsc msc bcom mcom bca mca bba mba pgdm graduate graduation postgraduate degree diploma engineering engineer science arts commerce management technology computer ' +
+  'college university institute school education working job work employed employee manager senior junior associate executive officer analyst consultant developer software ' +
+  'private limited ltd pvt company firm corporate sector business government govt service services professional retired homemaker housewife house wife ' +
+  'brother brothers sister sisters married unmarried younger elder studying student father mother parents family india indian other none name').split(' '));
+const words = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, ' ').split(/\s+/).filter((x) => x.length > 2 && !/^\d+$/.test(x) && !COMMON.has(x));
+const shared = (a, b) => words(a).some((x) => words(b).includes(x));
+
+const TITLES = new Set(['miss', 'ms', 'mrs', 'dr', 'km', 'ku', 'kumari', 'er', 'adv', 'ca']);
+/** [first, last]; [] when there is no name, or it is a site ID. */
+function nameParts(v) {
+  const t = String(v || '').toLowerCase();
+  if (/\d/.test(t)) return [];
+  const x = t.replace(/[^\p{L}\p{M} ]+/gu, ' ').split(/\s+/).filter((w) => w && !TITLES.has(w));
+  return x.length ? [x[0], x.length > 1 ? x[x.length - 1] : ''] : [];
+}
+function inches(v) {
+  const t = String(v || '');
+  let m = /(\d)\s*(?:ft|feet|foot|['\u2019\u2032])\s*(\d{1,2})?/i.exec(t);
+  if (m) return +m[1] * 12 + +(m[2] || 0);
+  m = /(1[3-9]\d)\s*cm/i.exec(t);
+  return m ? Math.round(+m[1] / 2.54) : 0;
+}
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** "1999-03-12", "12/03/1999" (day first, as the sites write it) or "12 Mar 1999" as 1999-3-12; '' for anything else. */
+function birthDay(v) {
+  const t = String(v || '').trim().toLowerCase();
+  let y, mo, d, m = /^(\d{4})-(\d\d?)-(\d\d?)/.exec(t);
+  if (m) [, y, mo, d] = m;
+  else if ((m = /^(\d\d?)[\/.-](\d\d?)[\/.-](\d{4})/.exec(t))) [, d, mo, y] = m;
+  else if ((m = /^(\d\d?)(?:st|nd|rd|th)?[\s-]+([a-z]{3})[a-z]*[\s,'-]+(\d{4})/.exec(t))) { d = m[1]; mo = MONTHS.indexOf(m[2]) + 1; y = m[3]; }
+  else if ((m = /^([a-z]{3})[a-z]*[\s-]+(\d\d?)[\s,-]+(\d{4})/.exec(t))) { mo = MONTHS.indexOf(m[1]) + 1; d = m[2]; y = m[3]; }
+  return y && +mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31 ? `${+y}-${+mo}-${+d}` : '';
+}
+const SAME_CITY = { gurugram: 'gurgaon', bengaluru: 'bangalore', bombay: 'mumbai', 'new delhi': 'delhi', 'delhi ncr': 'delhi', dehra: 'dehradun' };
+const cityOf = (v) => { const x = String(v || '').toLowerCase().split(/[,(\/-]/)[0].trim(); return SAME_CITY[x] || x; };
+
+/** What two profiles have in common when they look like the same girl, as words for the owner; null when they do not. */
+export function likelySame(a, b) {
+  const born = [birthDay(a.dob), birthDay(b.dob)], age = [parseInt(a.age, 10), parseInt(b.age, 10)], tall = [inches(a.height), inches(b.height)];
+  if (born[0] && born[1] && born[0] !== born[1]) return null;
+  if (age[0] && age[1] && Math.abs(age[0] - age[1]) > 1) return null;
+  if (tall[0] && tall[1] && Math.abs(tall[0] - tall[1]) > 2) return null;
+  const sameBorn = !!born[0] && born[0] === born[1], ages = sameBorn || (!!age[0] && !!age[1]);
+  const x = nameParts(a.name), y = nameParts(b.name);
+  const initial = (p, q) => p.length === 1 && q.startsWith(p);
+  const names = !!x.length && !!y.length && x[0] === y[0] && (!x[1] || !y[1] || x[1] === y[1] || initial(x[1], y[1]) || initial(y[1], x[1]));
+  const full = names && x[1].length > 1 && x[1] === y[1];
+  const points = [
+    tall[0] && tall[1] && Math.abs(tall[0] - tall[1]) <= 1 && 'height',
+    cityOf(a.city) && cityOf(a.city) === cityOf(b.city) && 'city',
+    shared(a.education, b.education) && 'education',
+    shared(a.job, b.job) && 'job',
+    shared([a.fatherJob, a.motherJob, a.siblings, a.nativePlace, a.gotra].join(' '), [b.fatherJob, b.motherJob, b.siblings, b.nativePlace, b.gotra].join(' ')) && 'family'
+  ].filter(Boolean);
+  const telling = points.some((p) => ['education', 'job', 'family'].includes(p));
+  const likely = (names && sameBorn) || (full && ages && points.length >= 2) || (names && ages && points.length >= 3 && telling)
+    || (!names && sameBorn && points.includes('height') && points.length >= 3);
+  return likely ? [names && (full ? 'name' : 'first name'), sameBorn ? 'birth date' : ages && 'age', ...points].filter(Boolean) : null;
+}

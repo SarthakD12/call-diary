@@ -83,7 +83,7 @@ export const app = {
   seeProfile: (g) => go('profile', { key: g.key, site: '' }), backToQuestions: () => go('questions', { site: '' }),
   voiceUsed: () => log('Voice used', app.call),
   startCall, change, showMic, clearRemark, save, saveWrong, drop, dropNow, fix, canFix, onward, next, stop, answer, answerOf, savedYes, finishAnswers,
-  openChat, opened, yesSent, notOnWhatsapp, reminded, saveNumber, leaveNumber, tellSon, ownerAct, ownerHeld, release, toggleReward, signOut, confirm, reach,
+  openChat, opened, yesSent, notOnWhatsapp, reminded, saveNumber, leaveNumber, tellSon, ownerAct, ownerHeld, release, toggleReward, notSame, signOut, confirm, reach,
   padKey: (key) => press(key),
   otherTrackers: store.otherTrackers, problems, version: () => window.CALL_DIARY_VERSION || ''
 };
@@ -487,6 +487,8 @@ function ownerHeld(x, act, sure) {
   if (act === 'withdraw' && !sure) return confirm(W.sureRemove(x.name), () => { ownerHeld(x, act, true); go('owner'); });
   sync.send('event', newId(), { site: x.site, girlId: x.id, event: { t: 'owner', act } }); draw();
 }
+/** "These two are different girls": she is no longer held for looking like that one. */
+function notSame(x) { sync.send('event', newId(), { site: x.site, girlId: x.id, event: { t: 'owner', act: 'notsame', other: { site: x.like.site, id: x.like.id } } }); if (state.data) state.data.held = state.data.held.filter((y) => y !== x && !(y.site === x.site && y.id === x.id)); draw(); sync.pump().then(sync.refresh).then(() => soon()); }
 function release(x) { sync.send('event', newId(), { site: x.site, girlId: x.id, event: { t: 'release' } }); draw(); sync.pump().then(sync.refresh).then(() => soon()); }
 function toggleReward() { const on = !data().settings.goal; sync.send('event', newId(), { site: '', girlId: '', event: { t: 'reward', act: on ? 'On' : 'Off' } }); if (state.data) state.data.settings = { ...state.data.settings, goal: on }; draw(); }
 

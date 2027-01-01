@@ -274,3 +274,31 @@ test('QA: a removed profile can be put back where she was', () => {
 test('QA: "Not by parents" is not read as parents', () => {
   assert.equal(held({ madeBy: 'Not by parents', hasNumber: true, siteOn: true, diary: true, released: true }), 'maker_unknown');
 });
+
+import { likelySame } from '../js/flow.js';
+const she = { name: 'Asha Demo', age: '26', height: '5 ft 4 in', city: 'Dehradun', education: 'MBA - Alpha Institute', job: 'Manager at Betaworks', fatherJob: 'Retired teacher', motherJob: 'Homemaker', siblings: '1 younger brother', nativePlace: '', gotra: '', dob: '' };
+const other = (more) => ({ ...she, ...more });
+const blankMore = { education: '', job: '', fatherJob: '', motherJob: '', siblings: '' };
+
+test('same girl: full name with age and two points; conflicts always part them', () => {
+  assert.deepEqual(likelySame(she, she), ['name', 'age', 'height', 'city', 'education', 'job', 'family']);
+  assert.ok(likelySame(she, other({ name: 'Ms. Asha  Demo', ...blankMore, height: "5'5\"" })));
+  assert.equal(likelySame(she, other({ age: '29' })), null);
+  assert.equal(likelySame(she, other({ height: '5 ft 8 in' })), null);
+  assert.equal(likelySame(other({ dob: '12 Mar 2000' }), other({ dob: '13/03/2000' })), null);
+  assert.equal(likelySame(she, other({ name: 'Neha Demo' })), null);
+  assert.equal(likelySame(she, other({ name: 'Asha Sample' })), null);
+});
+test('same girl: a missing surname needs more, and everyday words prove nothing', () => {
+  assert.ok(likelySame(she, other({ name: 'Asha' })));
+  assert.ok(likelySame(she, other({ name: 'Asha D' })));
+  assert.equal(likelySame(she, other({ name: 'Asha', ...blankMore })), null); // height and city only
+  assert.equal(likelySame(she, other({ name: 'Asha', education: 'MBA - Gamma College', job: 'Senior Manager at a private company', fatherJob: 'Retired', siblings: '1 brother' })), null);
+  assert.equal(likelySame(other({ city: '', ...blankMore }), other({ city: '', ...blankMore })), null); // name, age and height are not enough
+});
+test('same girl: an equal birth date, also in other spellings, with names or without', () => {
+  assert.deepEqual(likelySame(other({ dob: '2000-03-12', ...blankMore, city: '' }), other({ dob: '12 March 2000', name: 'Asha', ...blankMore, city: '' })), ['first name', 'birth date', 'height']);
+  assert.ok(likelySame(other({ dob: '12/03/2000', name: '' }), other({ dob: 'Mar 12, 2000' })));
+  assert.equal(likelySame(other({ dob: '12/03/2000', name: '', ...blankMore }), other({ dob: '12/03/2000' })), null);
+  assert.equal(likelySame(other({ name: '', age: '' }), other({})), null);
+});
