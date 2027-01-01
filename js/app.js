@@ -177,12 +177,12 @@ async function reach(event, g, then, mustAnswer) {
   const held = mustAnswer && S.hold?.key === g.key ? S.hold : null;
   if (held && !held.ready) return tryHold(); // she tapped again while it waits
   // A "yes" under a minute old counts only when the phone is online and the tap's own question is still unanswered after
-  // its wait. No internet, or a quick "busy", is not that. Looked at after the wait, not at the tap.
-  const fresh = (r) => r.code === 'SLOW' && navigator.onLine !== false && ((!!held && Date.now() - held.at < PASSED) || lately(g, true));
+  // its wait (TAP: our own timer, not a request that ran out). No internet, or a quick "busy", is not that. Looked at after the wait, not at the tap.
+  const fresh = (r) => r.code === 'TAP' && navigator.onLine !== false && ((!!held && Date.now() - held.at < PASSED) || lately(g, true));
   checking = true;
   try {
     const q = question(g);
-    let timer; const r = await Promise.race([q.wait, new Promise((ok) => { timer = setTimeout(() => ok({ ok: false, code: 'SLOW', retry: true }), TAP); })]); clearTimeout(timer);
+    let timer; const r = await Promise.race([q.wait, new Promise((ok) => { timer = setTimeout(() => ok({ ok: false, code: 'TAP', retry: true }), TAP); })]); clearTimeout(timer);
     if (signedOut(r)) return sync.sessionOver();
     if (refused(r) || (noAnswer(r) && lately(g, false))) return await heldBack(from, at); // a "no" counts even if she has moved on
     // she has moved on meanwhile: what she tapped is not on the screen any more
