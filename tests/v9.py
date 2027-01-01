@@ -45,6 +45,10 @@ def r_call_through_companion(p):
     check('the fallback stays in the diary', x['browser_fallback_url'].endswith('#nocompanion=1'), x['browser_fallback_url'])
     check('coming back she still gets the result choices', has(p, '.result'), text(p))
     reopen(p, False); check('also after reopening the app', has(p, '.result'), text(p))
+def r_companion_removed(p):
+    paired_real(p); call_s1(p); check('no retry button in the normal case', not has(p, '#redial'), text(p))
+    p.evaluate("location.hash='nocompanion=1'"); wait(p)
+    check('companion gone: a plain phone link is offered', has(p, '#redial') and p.locator('#redial').get_attribute('href') == 'tel:+91' + num(1), text(p))
 def r_call_without_companion(p):
     real(p); call_s1(p); check('without it Call is the dialler', links(p)[-1] == 'tel:+91' + num(1), str(links(p)))
 def t_someone_asks_where(p):

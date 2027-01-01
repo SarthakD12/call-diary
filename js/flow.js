@@ -252,14 +252,17 @@ const COMMON = new Set(('the and for with of in at to is are was not given shown
   'btech mtech bsc msc bcom mcom bca mca bba mba pgdm graduate graduation postgraduate degree diploma engineering engineer science arts commerce management technology computer ' +
   'college university institute school education working job work employed employee manager senior junior associate executive officer analyst consultant developer software ' +
   'private limited ltd pvt company firm corporate sector business government govt service services professional retired homemaker housewife house wife ' +
+  'available provided specified disclosed mentioned visible applicable filled unknown ' +
   'brother brothers sister sisters married unmarried younger elder studying student father mother parents family india indian other none name').split(' '));
-const words = (v) => String(v || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, ' ').split(/\s+/).filter((x) => x.length > 2 && !/^\d+$/.test(x) && !COMMON.has(x));
+const NOTHING = /^\W*(not\b.*\b(available|specified|provided|mentioned|disclosed|visible|shown|filled|applicable)|n\.?\/?a\.?|nil|none|unknown)\W*$/i;
+const filled = (v) => NOTHING.test(String(v || '')) ? '' : String(v || '');
+const words = (v) => filled(v).toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, ' ').split(/\s+/).filter((x) => x.length > 2 && !/^\d+$/.test(x) && !COMMON.has(x));
 const shared = (a, b) => words(a).some((x) => words(b).includes(x));
 
 const TITLES = new Set(['miss', 'ms', 'mrs', 'dr', 'km', 'ku', 'kumari', 'er', 'adv', 'ca']);
 /** [first, last]; [] when there is no name, or it is a site ID. */
 function nameParts(v) {
-  const t = String(v || '').toLowerCase();
+  const t = filled(v).toLowerCase();
   if (/\d/.test(t)) return [];
   const x = t.replace(/[^\p{L}\p{M} ]+/gu, ' ').split(/\s+/).filter((w) => w && !TITLES.has(w));
   return x.length ? [x[0], x.length > 1 ? x[x.length - 1] : ''] : [];
@@ -283,7 +286,7 @@ function birthDay(v) {
   return y && +mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31 ? `${+y}-${+mo}-${+d}` : '';
 }
 const SAME_CITY = { gurugram: 'gurgaon', bengaluru: 'bangalore', bombay: 'mumbai', 'new delhi': 'delhi', 'delhi ncr': 'delhi', dehra: 'dehradun' };
-const cityOf = (v) => { const x = String(v || '').toLowerCase().split(/[,(\/-]/)[0].trim(); return SAME_CITY[x] || x; };
+const cityOf = (v) => { const x = filled(v).toLowerCase().split(/[,(\/-]/)[0].trim(); return SAME_CITY[x] || x; };
 
 /** What two profiles have in common when they look like the same girl, as words for the owner; null when they do not. */
 export function likelySame(a, b) {

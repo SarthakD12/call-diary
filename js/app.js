@@ -2,6 +2,7 @@
 import * as store from './store.js';
 import * as sync from './sync.js';
 import * as photos from './photos.js';
+import { callLink } from './phone.js';
 import { now, isTooOld, isSetUp, ask } from './helper.js';
 import { readReply, resultOf } from './reply.js';
 import { look, keyOf, dayChoices, moreDays, missing, facts, contactsOf } from './rules.js';
@@ -74,6 +75,7 @@ export const app = {
   get calls() { if (calls === null) { calls = undefined; recentCalls().then((x) => { calls = x; if (S.screen === 'someone') draw(); }); } return calls === undefined ? null : calls; },
   inDays: (n) => addDays(dayIST(now()), n),
   photoOf: (g) => photos.of(g),
+  redial: (g, c) => { const n = parts.calllog?.gone?.() && now() - c.start < 3 * MINUTE && g.numbers.find((x) => x.show === c.number); return n ? callLink(n) : null; },
   allowNo: () => { store.putShared('allowAsked', true); app.home(); },
   allowYes: () => { store.putShared('allowAsked', true); parts.calllog?.openSetup(); app.home(); },
   get waList() { return parts.calllog?.version?.() === 2 ? parts.calllog : null; },
@@ -251,7 +253,7 @@ export async function takeReturn() {
   if (parts.calllog?.wantsName?.() && !app.owed() && !sync.openCalls().length) { // "Not in this list", tapped in the companion
     parts.calllog.nameTaken(); return go('someone', { kind: 'name', picked: '', pickedKey: '', telling: false, told: false, four: null });
   }
-  if (!showCame() && S.screen === 'someone') draw();
+  if (!showCame() && (S.screen === 'someone' || (S.screen === 'after' && parts.calllog?.gone?.()))) draw();
 }
 /** Who has it, or "tell your son" (a number nobody has is not kept or sent). */
 function showCame() {

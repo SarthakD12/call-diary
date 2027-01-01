@@ -28,6 +28,7 @@ function read() {
   history.replaceState(history.state, '', location.pathname + location.search);
   if (m[1] === 'r') { held(m[2]); return true; }
   if (m[1] === 'choose') { choose = true; return true; } // "Not in this list", tapped in the companion
+  if (m[1] === 'nocompanion') lost = true;
   store.putShared('phonelist', m[1] === 'companion');
   // "2" and a 43-letter code: the second companion. The code goes back with every request that does something on the phone.
   const pair = m[1] === 'companion' && /^2([A-Za-z0-9_-]{43})$/.exec(m[2]);
@@ -42,7 +43,9 @@ export function start(theStore, on) {
 export const installed = () => !!store?.getShared('phonelist', false);
 /** 2: the companion that shows her profile during a call, saves contacts and lists WhatsApp calls. 1: the call list only. 0: none. */
 export const version = () => !installed() ? 0 : store.getShared('pair', '') ? 2 : 1;
-let choose = false;
+let choose = false, lost = false;
+/** True after a tap found no companion to open (it was removed): that tap did not reach the dialler. */
+export const gone = () => lost;
 export const wantsName = () => choose;
 export const nameTaken = () => { choose = false; };
 const here = () => location.origin + location.pathname + location.search;
@@ -61,7 +64,7 @@ export function openList(kind = 'phone', names = []) {
   const key = b64(crypto.getRandomValues(new Uint8Array(32)));
   store.put('phonekey', { k: key, at: Date.now() });
   if (version() < 2) return open(intentUrl(key, here()));
-  open(companionUrl('calls', { k: key, t: kind, m: JSON.stringify(names) }));
+  open(companionUrl('calls', { p: store.getShared('pair', ''), k: key, t: kind, m: JSON.stringify(names) }));
 }
 /** What came back, once: null when nothing did, '' when it cannot be read or is too old. The key is used up either way. */
 export async function returned() {

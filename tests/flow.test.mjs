@@ -302,3 +302,9 @@ test('same girl: an equal birth date, also in other spellings, with names or wit
   assert.equal(likelySame(other({ dob: '12/03/2000', name: '', ...blankMore }), other({ dob: '12/03/2000' })), null);
   assert.equal(likelySame(other({ name: '', age: '' }), other({})), null);
 });
+
+test('"not available" in two profiles is not something they share', () => {
+  const she = { name: 'Asha Rawat', age: '27', city: 'Not available', education: 'Not available', job: 'Not Specified' };
+  assert.equal(likelySame(she, { ...she }), null);
+  assert.equal(likelySame({ name: 'Not Available', age: '27', city: 'Delhi' }, { name: 'Not Available', age: '27', city: 'Delhi' }), null);
+});

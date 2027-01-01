@@ -2,7 +2,9 @@
 // (IndexedDB, apart from the lists) and goes on signing out. There is no way to add or change a photo here.
 import { DEMO } from './store.js';
 
-const NAME = DEMO ? 'callDiaryDemoPhotos' : 'callDiaryPhotos', AGAIN = 60000, AT_ONCE = 10;
+const NAME = DEMO ? 'callDiaryDemoPhotos' : 'callDiaryPhotos', AGAIN = 60000, AT_ONCE = 10, DAY = 864e5;
+// Asked again after a day, so that a picture taken out of the folder or replaced there does not stay on this phone.
+const stale = (g) => { const x = g.photo && kept.get(g.key); return !!g.photo && (!x || x.tag !== g.photo || !(Date.now() - x.at < DAY)); };
 const PICTURE = /^data:image\/(png|jpeg|webp|gif|svg\+xml)[;,]/;
 const kept = new Map(); // key -> { tag, data }; data '' : the helper says there is nothing to show
 let db = null, busy = false, waitUntil = 0, round = 0;
@@ -23,13 +25,18 @@ export const of = (g) => { const x = g.photo && kept.get(g.key); return x && x.t
 
 /** Fetches what is missing, a few at a time, and forgets those who have left the lists. tell(): something new is there. */
 export async function want(girls, ask, tell) {
-  if (busy || Date.now() < waitUntil || !girls.some((g) => g.photo && kept.get(g.key)?.tag !== g.photo)) return;
+  if (busy) return;
+  if (girls.length) { // those who have left the lists, or have no photo any more, are forgotten at once
+    const here = new Set(girls.filter((g) => g.photo).map((g) => g.key));
+    for (const key of [...kept.keys()]) if (!here.has(key)) { kept.delete(key); write((s) => s.delete(key)); }
+  }
+  if (Date.now() < waitUntil || !girls.some(stale)) return;
   busy = true;
   const mine = round;
   try {
     await open();
     for (;;) {
-      const missing = girls.filter((g) => g.photo && kept.get(g.key)?.tag !== g.photo).slice(0, AT_ONCE);
+      const missing = girls.filter(stale).slice(0, AT_ONCE);
       if (!missing.length || mine !== round) break;
       const r = await ask('photos', { girls: missing.map((g) => ({ site: g.site, girlId: g.id })) });
       if (mine !== round) break; // signed out meanwhile: nothing is kept
@@ -38,14 +45,12 @@ export async function want(girls, ask, tell) {
       for (const p of got) {
         const g = missing.find((x) => x.site === p?.site && x.id === p.girlId);
         if (!g || p.tag !== g.photo) continue;
-        const one = { key: g.key, tag: g.photo, data: typeof p.data === 'string' && p.data.length < 500000 && PICTURE.test(p.data) ? p.data : '' };
+        const one = { key: g.key, tag: g.photo, at: Date.now(), data: typeof p.data === 'string' && p.data.length < 500000 && PICTURE.test(p.data) ? p.data : '' };
         kept.set(g.key, one); added++; write((s) => s.put(one));
       }
       if (added) tell();
       if (added < missing.length) { waitUntil = Date.now() + AGAIN; break; } // some were not given: later
     }
-    const here = new Set(girls.map((g) => g.key));
-    if (girls.length && mine === round) for (const key of [...kept.keys()]) if (!here.has(key)) { kept.delete(key); write((s) => s.delete(key)); }
   } catch { waitUntil = Date.now() + AGAIN; } finally { busy = false; }
 }
 export async function clear() {
