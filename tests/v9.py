@@ -92,6 +92,9 @@ def t_photos(p):
     check('no way to add a photo', p.locator('input[type=file]').count() == 0)
     check('the picture is drawn', p.evaluate("[...document.querySelectorAll('img.ph')].every(i=>i.complete&&i.naturalWidth>0)"))
     reopen(p); check('kept on the phone', p.evaluate("indexedDB.databases().then(x=>x.some(d=>d.name==='callDiaryDemoPhotos'))"))
+    wait(p, 1500)
+    how = p.evaluate("new Promise(r=>{const q=indexedDB.deleteDatabase('callDiaryDemoPhotos');q.onsuccess=()=>r('deleted');q.onblocked=()=>r('blocked')})")
+    check('an open diary lets the rollback build remove the photos', how == 'deleted', how)
 def t_different_girls(p):
     start(p, '&owner'); answer_all(p); tap(p, '#owner'); tap(p, 'button:has-text("Release")')
     check('a likely same girl is held for the owner', has(p, '.notsame') and 'Meera Joshi' in text(p), text(p))

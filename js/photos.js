@@ -15,6 +15,8 @@ function open() {
   return db ||= (async () => {
     const r = indexedDB.open(NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'key' });
     const d = await done(r);
+    // Another window is removing the store (the app was taken back to version 8): let go, and keep nothing more in this one.
+    d.onversionchange = () => { d.close(); round++; kept.clear(); db = Promise.resolve(null); };
     const all = await done(d.transaction('p').objectStore('p').getAll());
     if (mine === round) for (const x of all) if (!kept.has(x.key)) kept.set(x.key, x);
     return d;
