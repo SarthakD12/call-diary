@@ -134,6 +134,7 @@ h1 .en{font-size:22px}
 .choice{padding:6px 4px;border:2px solid var(--line);border-radius:14px;background:var(--white);font-weight:700;min-width:0}
 .choice.on{border-color:var(--accent);background:var(--peach)}
 .choice.shut{border-color:var(--off);background:var(--off);color:var(--off-ink)}
+.choice.tab{min-height:48px} /* the owner's four tabs were 38 px high */
 .result{min-height:70px;font-size:22px;line-height:1.2}
 .result .en{font-size:17px}
 .when{min-height:92px;padding:6px;font-size:25px;line-height:1.15}

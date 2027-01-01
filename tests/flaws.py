@@ -27,6 +27,9 @@ def t_closed_after_no_number(p):
     if has(p, '#confirmyes'): tap(p, '#confirmyes')
     wait(p, 2000); p.goto(fixes.BASE); p.wait_for_selector('#app h1'); wait(p, 2000); tap(p, '#next'); tap(p, '.homeicon') if has(p, '.homeicon') else None; tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '#closed'); tap(p, '.row >> nth=0'); tap(p, 'a.call', 3500)
     check('the closed line shows also when a number was being asked for', has(p, '#closedcall'), text(p)[:300])
+def t_owner_tabs(p):
+    start(p, '&owner'); tap(p, '#owner'); h = [b.bounding_box()['height'] for b in p.locator('.tab').all()]
+    check('the owner tabs are big enough to tap', h and min(h) >= 44, str(h))
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for t in [v for k, v in list(globals().items()) if k.startswith('t_')]:

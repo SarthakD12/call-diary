@@ -1,7 +1,7 @@
 // Keeps only the app's own files, so that it opens without internet. Tracker details never pass through here:
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
-const NAME = 'call-diary-9-b3ec60dc';
+const NAME = 'call-diary-9-ab8416a4';
 const FILES = {
   "./": "sha256-beTdyaHV8HzEPUolg2ZBUfg/nfuOdkgHOYS2rDxVA4U=",
   "colours.css": "sha256-R1Ct7Ws/KeuBcnsRbAmp2xRngBY2PTslG2YjcyCx2eg=",
@@ -61,7 +61,7 @@ const FILES = {
   "js/voice.js": "sha256-Svg0MBn9dFJUC1do4w508rUfMmiYXMI/6aXHvR15mxk=",
   "js/words.js": "sha256-FYDz/goabO/x0qEhqk0aLKxcyJP7/AlYAJ8qKOPxg4Y=",
   "manifest.json": "sha256-rwSi9OAyJo7q33aDJQ2DZf3lU48AOLBgo2Nc+ld+ldc=",
-  "style.css": "sha256-F76KddWWPf0AKnhyt9Qc3qQ4agGdmNzXtyOHcKTeLnQ="
+  "style.css": "sha256-ZFEeJWpDxB5FCSjb+DLA6scvQXigdzX8bUAhpavAlxo="
 }; // address: checksum, so that a half-updated copy is never kept
 const here = (path) => new URL(path, self.registration.scope).href;
 
