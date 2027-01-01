@@ -554,21 +554,21 @@ setInterval(() => {
 }, 20000); setInterval(topLine, 3000); // time passes: due calls, the goal time, midnight
 
 // The phone's own Back button: one step back in the lists; no way past a question or an open call.
-// Chrome's Back skips over history entries that were added without a tap, and then the app closes. So spare entries are
-// added while she is tapping, and each Back only uses one up: nothing has to be added on the way back.
-const SPARES = 8; // more than the deepest page is from Home
-let stepping = false, tapped = false; // our own way back, when she came Home; and whether she has tapped since the last Back
+// Chrome's Back skips over history entries that were added without a tap, and then the app closes. So after a Back the
+// app adds nothing: it steps forward again onto the entry that a tap made.
+let stepping = false; // our own step back, when she came Home by a button: one phone Back then leaves the app
+let tapped = false, ahead = false; // has she tapped since the last Back; is there an entry of ours to step forward onto
 addEventListener('click', (e) => { if (e.isTrusted) tapped = true; }, true);
-const spares = () => history.state?.inApp || 0;
 function guardBack() {
-  if (S.screen === 'home') { if (spares() && !stepping) { stepping = true; history.go(-spares()); } return; } // one phone Back then leaves the app
-  if (S.screen === 'notice' || (spares() && !tapped)) return;
-  for (let n = spares() + 1; n <= SPARES; n++) history.pushState({ inApp: n }, '');
+  if (S.screen === 'home' && history.state?.inApp && !stepping) { stepping = true; history.back(); return; }
+  if (['home', 'notice'].includes(S.screen) || history.state?.inApp) return;
+  if (ahead && !tapped) history.forward(); else { history.pushState({ inApp: 1 }, ''); ahead = true; }
 }
 addEventListener('popstate', () => {
-  if (parts.calllog?.arriving()) return;
+  if (parts.calllog?.arriving()) { ahead = false; return; } // a new entry, with nothing of ours after it
   tapped = false;
   if (stepping) { stepping = false; guardBack(); return; }
+  if (history.state?.inApp) return;
   const toCalls = () => S.picked || S.pickedKey || S.telling || S.four !== null ? go('someone', { picked: '', pickedKey: '', telling: false, told: false, four: null }) : S.kind ? go('someone', { kind: '' }) : app.home();
   const back = { girl: () => go('list'), after: () => app.call?.fixes ? drop() : go('dropping'), confirm: () => go(S.confirm?.from || 'home'), profile: app.backToQuestions, send: () => draw(), number: leaveNumber, remind: () => go('girl'), someone: toCalls, owner: app.home, allow: app.allowNo, signout: () => go('details'), list: app.home, details: app.home, later: () => go('after'), dropping: () => go('after'), which: () => go('after'), dates: () => go('later') }[S.screen];
   if (back) back(); else if (S.screen && S.screen !== 'signin') guardBack();

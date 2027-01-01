@@ -11,7 +11,7 @@ from fixes import BASE, wait, tap, text, title, has, answer_all, start, girl, pi
 
 # Runs before the app: counts the entries added after a Back and before the next tap.
 WATCH = """(()=>{let back=false;window.__bare=0;addEventListener('popstate',()=>back=true,true);addEventListener('click',e=>{if(e.isTrusted)back=false},true);
-const push=history.pushState.bind(history);history.pushState=(...a)=>{if(back&&history.state?.inApp)window.__bare++;return push(...a)}})()"""
+const push=history.pushState.bind(history);history.pushState=(...a)=>{if(back)window.__bare++;return push(...a)}})()"""
 def bare(p): return p.evaluate('__bare')
 def back(p): p.go_back(); wait(p)
 def home(p): return has(p, '#someone')
@@ -30,10 +30,13 @@ def t_home_leaves_nothing(p):
     check('on Home by button nothing is left behind it', not p.evaluate('history.state?.inApp'), str(p.evaluate('history.state')))
     girl(p, 'Ritika', 'Maangal'); back(p); back(p)
     check('and the next visit works the same', home(p) and not p.evaluate('history.state?.inApp'), title(p))
+def t_forward_is_not_back(p):
+    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); back(p); p.go_forward(); wait(p)
+    check('Forward is not taken for Back', title(p) == 'Maangal', title(p))
 def t_many_rounds_do_not_pile_up(p):
     start(p); answer_all(p); tap(p, '.tile:has-text("Maangal")'); first = p.evaluate('history.length')
     for _ in range(4): tap(p, '.row:has-text("Ritika")'); back(p)
-    check('spare entries are topped up, not piled up', p.evaluate('history.length') == first, f"{first} {p.evaluate('history.length')}")
+    check('history does not grow', p.evaluate('history.length') == first, f"{first} {p.evaluate('history.length')}")
 
 # ---------- A real Back ----------
 class Phone:
@@ -85,6 +88,10 @@ def v_form(f):
     f.tap('.tile', 'Maangal'); f.tap('.row', 'Ritika'); f.tap('a.call')
     got = f.arrow(); check('open call: Back asks first', 'CLOSED' != got and f.js("!!document.querySelector('#keepcall')"), got[:150])
     got = f.arrow(); check('open call: Back again returns to the form', f.js("!!document.querySelector('.result')"), got[:150])
+def v_held_page(f):
+    f.tap('.tile', 'Maangal'); f.tap('.row', 'Ritika'); f.tap('a.call'); f.tap('.result', 'Share biodata'); f.tap('.stick button')
+    held = f.js("!!document.querySelector('a.send')"); check('the biodata page is reached', held, f.where()[:150])
+    seen = [f.arrow() for _ in range(12)]; check('Back twelve times on it never leaves the app', 'CLOSED' not in seen and f.js("!!document.querySelector('a.send')"), str(seen.count('CLOSED')))
 def r_owner(f):
     check('the made-up owner is signed in', f.js("!!document.querySelector('#owner')"), f.where()[:200])
     f.tap('.tile', 'Shaadi.com'); f.tap('.row', 'Test S1'); f.arrow(); got = f.arrow(); check('owner: site, her, Back, Back: Home', got == 'HOME', got[:150])
