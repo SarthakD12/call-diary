@@ -604,8 +604,11 @@ addEventListener('popstate', () => {
   tapped = false;
   if (stepping) { stepping = false; guardBack(); return; }
   if (history.state?.inApp) { if (S.screen === 'home') guardBack(); return; } // Forward: on Home nothing is left behind it
+  // The opening questions are locked for her: Back stays on them, and from a profile opened there goes back to them.
+  if (S.screen === 'profile') return app.backToQuestions();
   // One press goes Home from any page. The steps of an open call and an owed biodata stay where they are.
-  const stays = IN_FORM.includes(S.screen === 'confirm' ? S.confirm?.from : S.screen) || (S.screen === 'number' && S.padCall && sync.openCall(S.padCall)) || (S.screen === 'send' && app.owed());
+  const stays = IN_FORM.includes(S.screen === 'confirm' ? S.confirm?.from : S.screen) || (S.screen === 'number' && S.padCall && sync.openCall(S.padCall)) || (S.screen === 'send' && app.owed()) || (S.screen === 'questions' && data().role !== 'owner');
+  if (stays) note(W.finishFirst); // so that a Back which does nothing does not look like a stuck app
   if (stays || ['', 'home', 'signin', 'notice'].includes(S.screen)) { if (S.screen !== 'signin') guardBack(); }
   else if (S.screen === 'number' && app.owed()) leaveNumber(); // the number pad of the biodata page
   else if (S.screen === 'allow') app.allowNo();

@@ -23,8 +23,8 @@ def t_any_page_goes_home(p):
     tap(p, '#app button.link'); back(p); check('from details: Home', home(p), title(p))
     tap(p, '#app button.link'); tap(p, '#signout') if has(p, '#signout') else None; back(p); check('from sign out: Home', home(p), title(p))
     check('and nothing is added on the way back', bare(p) == 0, str(bare(p)))
-def t_questions_go_home(p):
-    start(p); back(p); check('from the opening questions: Home', home(p), title(p))
+def t_questions_stay(p):
+    start(p); first = title(p); back(p); check('the opening questions are locked: Back stays on them', not home(p) and title(p) == first, title(p))
 def t_owner_pages_go_home(p):
     start(p, '&owner'); tap(p, '#owner'); tap(p, '.tab[data-tab="history"]'); tap(p, '.pick:has-text("Isha")'); back(p)
     check('owner history: Home', home(p), title(p))

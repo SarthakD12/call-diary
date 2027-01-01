@@ -1,7 +1,7 @@
 // Keeps only the app's own files, so that it opens without internet. Tracker details never pass through here:
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
-const NAME = 'call-diary-9-8212fcb4';
+const NAME = 'call-diary-9-406ba2a3';
 const FILES = {
   "./": "sha256-beTdyaHV8HzEPUolg2ZBUfg/nfuOdkgHOYS2rDxVA4U=",
   "colours.css": "sha256-R1Ct7Ws/KeuBcnsRbAmp2xRngBY2PTslG2YjcyCx2eg=",
@@ -12,7 +12,7 @@ const FILES = {
   "fonts/mukta-latin-700-normal.woff2": "sha256-GQe1vJIsFfTrBUPqAHBMs2Z0W5E2Vt0yZNXm2wPh4nY=",
   "icon-192.png": "sha256-FVzuUpOvp5ptNFmkJmqlIreiMUOltu02pME6itTMu8o=",
   "icon-512.png": "sha256-DQ6BxpfRZDcvIs34XCohGesn+PeIniaotlf8xrnWDFo=",
-  "js/app.js": "sha256-0ABDRmJJEqHBbBfrsXdKMZvB9hQmglP7nRkgBEdW+xE=",
+  "js/app.js": "sha256-8RmamFhHLlcXrbamUvlLLNsJmb7+JMP/S2wcBxrUhNs=",
   "js/calllog.js": "sha256-rBXb/9/Ud0uMj700cFPUrrVPAcONRj1MLmDbXZr/FgY=",
   "js/calls.js": "sha256-sUiI3vr3xXSE9lGImLav1KnFBb7LX0FJ8MMqiJT5mOg=",
   "js/demo.js": "sha256-JhjuzLANI6WbF8ymcFVMQBHh8T3Lvqu8Nvj0xvxDHyQ=",
