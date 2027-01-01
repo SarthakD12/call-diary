@@ -1,7 +1,7 @@
 // Keeps only the app's own files, so that it opens without internet. Tracker details never pass through here:
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
-const NAME = 'call-diary-9-61e69fbb';
+const NAME = 'call-diary-9-9be7d371';
 const FILES = {
   "./": "sha256-086veDJQUr9xe3cunyRi7qkP4+PwHK6OE3X9dYWnZzc=",
   "colours.css": "sha256-R1Ct7Ws/KeuBcnsRbAmp2xRngBY2PTslG2YjcyCx2eg=",
@@ -26,7 +26,7 @@ const FILES = {
   "js/main.js": "sha256-Ri9xENfKCO3K86Fe5N7aCNT0/7SCsSc9xgKGdrsDhBU=",
   "js/notes.js": "sha256-74HozNhfIWVrIfxBGntbatyZmayJASYzPdqBoljdwno=",
   "js/phone.js": "sha256-/I4xkD9QgIpwxGEBn0C/hawIN+WEXiauoF7FbHW94uI=",
-  "js/photos.js": "sha256-saq0Q68zS5pp1f+piI2ICAwzPT3EPlqG86gyhzOIAxI=",
+  "js/photos.js": "sha256-CpaLKUo109ZzTmLKkv61tpl7p6uoBXVBmHbjI/pqHaw=",
   "js/problems.js": "sha256-dPUPUUDrwrDMH3RPYNlCFvuAjymZGw+XmCsZ5I97EvA=",
   "js/reply.js": "sha256-VRaMrChopjEC/VbIxMP+Ehc/DaUeqavRl2s1Xco0zNw=",
   "js/rules.js": "sha256-pgiCMAsCUJ0ulE2WYLeXBgmZoluttl2dHJ67Xo/Syr0=",

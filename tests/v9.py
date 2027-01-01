@@ -95,6 +95,9 @@ def t_photos(p):
     wait(p, 1500)
     how = p.evaluate("new Promise(r=>{const q=indexedDB.deleteDatabase('callDiaryDemoPhotos');q.onsuccess=()=>r('deleted');q.onblocked=()=>r('blocked')})")
     check('an open diary lets the rollback build remove the photos', how == 'deleted', how)
+    tap(p, '.homeicon'); tap(p, '.tile:has-text("Maangal")'); tap(p, '.row:has-text("Ritika")'); wait(p, 1500)
+    check('that window then shows no photo', p.locator('img.ph').count() == 0, str(p.locator('img.ph').count()))
+    check('and does not make the store again', not p.evaluate("indexedDB.databases().then(x=>x.some(d=>d.name==='callDiaryDemoPhotos'))"))
 def t_different_girls(p):
     start(p, '&owner'); answer_all(p); tap(p, '#owner'); tap(p, 'button:has-text("Release")')
     check('a likely same girl is held for the owner', has(p, '.notsame') and 'Meera Joshi' in text(p), text(p))

@@ -6,8 +6,9 @@ const NAME = DEMO ? 'callDiaryDemoPhotos' : 'callDiaryPhotos', AGAIN = 60000, AT
 // Asked again after a day, so that a picture taken out of the folder or replaced there does not stay on this phone.
 const stale = (g) => { const x = g.photo && kept.get(g.key); return !!g.photo && (!x || x.tag !== g.photo || !(Date.now() - x.at < DAY)); };
 const PICTURE = /^data:image\/(png|jpeg|webp|gif|svg\+xml)[;,]/;
+let redraw = () => {};
 const kept = new Map(); // key -> { tag, data }; data '' : the helper says there is nothing to show
-let db = null, busy = false, waitUntil = 0, round = 0;
+let db = null, busy = false, waitUntil = 0, round = 0, ended = false; // ended: this window shows and fetches no more photos
 
 const done = (request) => new Promise((ok, no) => { request.onsuccess = () => ok(request.result); request.onerror = () => no(request.error); });
 function open() {
@@ -16,7 +17,7 @@ function open() {
     const r = indexedDB.open(NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'key' });
     const d = await done(r);
     // Another window is removing the store (the app was taken back to version 8): let go, and keep nothing more in this one.
-    d.onversionchange = () => { d.close(); round++; kept.clear(); db = Promise.resolve(null); };
+    d.onversionchange = () => { d.close(); ended = true; round++; kept.clear(); db = Promise.resolve(null); redraw(); };
     const all = await done(d.transaction('p').objectStore('p').getAll());
     if (mine === round) for (const x of all) if (!kept.has(x.key)) kept.set(x.key, x);
     return d;
@@ -29,7 +30,8 @@ export const of = (g) => { const x = g.photo && kept.get(g.key); return x && x.t
 
 /** Fetches what is missing, a few at a time, and forgets those who have left the lists. tell(): something new is there. */
 export async function want(girls, ask, tell) {
-  if (busy) return;
+  redraw = tell;
+  if (busy || ended) return;
   const from = round;
   await open();
   if (busy || from !== round) return;
