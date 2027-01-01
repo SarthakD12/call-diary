@@ -166,7 +166,7 @@ export function reduce(numbers, history, kindOf = (name) => KINDS[name]) {
       const n = find(s, e.dial);
       if (n) confirm(n, e.at);
       else if (!e.dial) s.numbers.forEach((x) => { if (!x.wrong && !x.noWa) confirm(x, e.at); }); // version 7 did not say which
-      else { flag(s, 'sent_elsewhere'); s.otherAt ||= e.at; } // to a number that is no longer hers in the tracker; it confirms no other
+      else { flag(s, 'sent_elsewhere'); s.otherAt = s.otherAt || e.at; } // to a number that is no longer hers in the tracker; it confirms no other
       if (s.stage === 'send') { if (!n && e.dial && s.sendTo === 'one') delivered(s, e.at); else settleSend(s, e.at); }
       else if (FINAL.includes(s.stage) || s.stage === 'needs') s.sentDay = s.sentDay || dayIST(e.at);
       else if (!s.sentDay && (s.stage === 'will_we' || s.stage === 'will_they')) { markSent(s, e.at); s.base = 'decide'; s.follow = 0; s.later = 0; s.rounds = 0; } // changed to "call back" later: that day stays
