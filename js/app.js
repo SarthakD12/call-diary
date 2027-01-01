@@ -176,8 +176,9 @@ async function reach(event, g, then, mustAnswer) {
   const go = () => { const to = href && forPhone(g, href); then(); if (to) { const a = h('a', { href: to, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); } };
   const held = mustAnswer && S.hold?.key === g.key ? S.hold : null;
   if (held && !held.ready) return tryHold(); // she tapped again while it waits
-  // A "yes" under a minute old, for a tap whose own question is not answered in time. Looked at after the wait, not at the tap.
-  const fresh = () => (!!held && Date.now() - held.at < PASSED) || (navigator.onLine !== false && lately(g, true));
+  // A "yes" under a minute old counts only when the phone is online and the tap's own question is still unanswered after
+  // its wait. No internet, or a quick "busy", is not that. Looked at after the wait, not at the tap.
+  const fresh = (r) => r.code === 'SLOW' && navigator.onLine !== false && ((!!held && Date.now() - held.at < PASSED) || lately(g, true));
   checking = true;
   try {
     const q = question(g);
@@ -186,7 +187,7 @@ async function reach(event, g, then, mustAnswer) {
     if (refused(r) || (noAnswer(r) && lately(g, false))) return await heldBack(from, at); // a "no" counts even if she has moved on
     // she has moved on meanwhile: what she tapped is not on the screen any more
     if (S.screen !== from || S.key !== at || (from === 'send' && app.owed()?.key !== g.key) || (href && ![...document.querySelectorAll('#app a[href]')].some((x) => x.getAttribute('href') === href))) return;
-    if (mustAnswer && noAnswer(r) && !fresh()) return holdFor(g);
+    if (mustAnswer && noAnswer(r) && !fresh(r)) return holdFor(g);
     if (mustAnswer) drop_hold();
     go();
     if (!q.r) q.wait.then((late) => { if (refused(late)) { note(W.blocked); sync.refresh().then(() => soon()); } });
@@ -568,7 +569,18 @@ store.onOther((what, gone) => { // another window of the app on this phone
 // A second tap of a double tap must never dial, save or press anything on the next screen. More taps in a row are the same tap.
 let stoppedAt = -1e9;
 export const still = () => performance.now() - movedAt < STILL || performance.now() - stoppedAt < 500;
-$('app').addEventListener('click', (e) => { hushNote(); if (e.isTrusted && e.detail && (still() || (performance.now() - barAt < STILL && e.target.closest('.stick')))) { stoppedAt = performance.now(); e.stopPropagation(); e.preventDefault(); } else S.touched = true; }, true);
+let lastTap = { x: -1e4, y: -1e4 };
+// The Save bar has just come up under her finger: the same spot tapped again is the second half of a double tap. It is
+// dropped by itself, without starting the page-wide guard: any other button still takes the next tap.
+const underFinger = (e) => performance.now() - barAt < STILL && !!e.target.closest('.stick') && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 48;
+$('app').addEventListener('click', (e) => {
+  hushNote();
+  const user = e.isTrusted && e.detail;
+  if (user && still()) stoppedAt = performance.now();
+  if (user && (still() || underFinger(e))) { e.stopPropagation(); e.preventDefault(); return; }
+  if (user) lastTap = { x: e.clientX, y: e.clientY };
+  S.touched = true;
+}, true);
 
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {

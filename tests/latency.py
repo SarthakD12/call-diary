@@ -35,6 +35,9 @@ def t_fresh_no_beats_kept_yes(p):
 def t_quick_no_is_kept(p):
     real(p); tap(p, '.tile:has-text("Shaadi.com")'); f.FORCE[0] = {'ok': True, 'eligible': False}; tap(p, '.row >> nth=0'); wait(p, 2000)
     f.slow(p, 9000); quick(p, 'a.call'); wait(p, 3000); check('T8 a no already received holds even if the next check is slow', len(f.links(p)) == 0, str(f.links(p)) + text(p))
+def t_ready_then_offline(p):
+    real(p); call_s1(p); pick(p, 'Share biodata'); save(p); wait(p, 2000); p.context.set_offline(True); wait(p, 300)
+    check('T9 no internet: an earlier yes does not open WhatsApp', quick(p, 'a.send', 3200) == 0, str(f.links(p)) + text(p))
 only = sys.argv[2:]
 with sync_playwright() as pw:
     b = pw.chromium.launch()
