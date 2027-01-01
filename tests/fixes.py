@@ -96,7 +96,8 @@ def t_change_after_send(p):
     start_text = text(p); check('changed', 'Not interested' in start_text, start_text)
 def t_someone_reset(p):
     start(p); answer_all(p); tap(p, '#someone'); tap(p, '#kind-phone'); tap(p, '.recent >> nth=0'); p.go_back(); wait(p)
-    check('phone back from the match goes to the call list', has(p, '.recent'), text(p))
+    check('phone back from the match goes Home', has(p, '#someone'), text(p))
+    tap(p, '#someone'); tap(p, '#kind-phone')
     tap(p, '.recent >> nth=0'); tap(p, '.back'); reopen(p); tap(p, '#someone'); tap(p, '#kind-phone'); check('no stale person', has(p, '.recent'), text(p))
     tap(p, '.recent >> nth=0'); tap(p, '.back'); tap(p, '.back'); tap(p, '.back'); tap(p, '#someone'); tap(p, '#kind-phone'); check('no stale person after Back', has(p, '.recent'), text(p))
 def t_quick_correction(p):
@@ -118,8 +119,8 @@ def t_large_text(p):
     check('large text does not break words', not bad, str(bad))
 def t_back_on_form(p):
     start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); p.go_back(); wait(p)
-    check('phone back on What happened asks to remove', has(p, '#keepcall'), title(p))
-    p.go_back(); wait(p); check('and back again returns to the form', has(p, '.result'), title(p))
+    check('phone back on What happened stays there', has(p, '.result') and not has(p, '#keepcall'), title(p))
+    p.go_back(); wait(p); check('and again', has(p, '.result'), title(p))
 def t_two_numbers_ask(p):
     start(p); answer_all(p); girl(p, 'Tara', 'Uttaranchal'); tap(p, 'a.call'); pick(p, 'Share biodata'); save(p)
     for _ in (1, 2): tap(p, 'a.send'); tap(p, '#nowa'); yes(p)

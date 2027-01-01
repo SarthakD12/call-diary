@@ -16,26 +16,42 @@ def bare(p): return p.evaluate('__bare')
 def back(p): p.go_back(); wait(p)
 def home(p): return has(p, '#someone')
 
-def t_site_girl_back_back(p):
-    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); back(p)
-    check('Back from her page shows the site', title(p) == 'Maangal', title(p))
-    back(p); check('and Back again shows Home', home(p), title(p))
+def t_any_page_goes_home(p):
+    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); back(p); check('one Back from her page: Home', home(p), title(p))
+    tap(p, '.tile:has-text("Maangal")'); tap(p, '#closed'); back(p); check('from Closed: Home', home(p), title(p))
+    tap(p, '#someone'); tap(p, '#kind-phone'); tap(p, '.recent >> nth=0'); back(p); check('from Someone called: Home', home(p), text(p))
+    tap(p, '#app button.link'); back(p); check('from details: Home', home(p), title(p))
+    tap(p, '#app button.link'); tap(p, '#signout') if has(p, '#signout') else None; back(p); check('from sign out: Home', home(p), title(p))
+    check('and nothing is added on the way back', bare(p) == 0, str(bare(p)))
+def t_questions_go_home(p):
+    start(p); back(p); check('from the opening questions: Home', home(p), title(p))
+def t_owner_pages_go_home(p):
+    start(p, '&owner'); tap(p, '#owner'); tap(p, '.tab[data-tab="history"]'); tap(p, '.pick:has-text("Isha")'); back(p)
+    check('owner history: Home', home(p), title(p))
+    tap(p, '#owner'); tap(p, '.tab[data-tab="held"]'); back(p); check('owner release: Home', home(p), title(p))
+def t_form_stays(p):
+    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call')
+    back(p); back(p); check('What happened stays', has(p, '.result') and not has(p, '#keepcall'), title(p))
+    pick(p, 'Call back later'); tap(p, '.stick button'); page = text(p); back(p); check('the next step of the call stays too', text(p) == page, title(p))
     check('nothing is added on the way back', bare(p) == 0, str(bare(p)))
-def t_someone_back_back(p):
-    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#kind-phone'); tap(p, '.recent >> nth=0'); back(p); back(p); back(p)
-    check('three Backs reach Home', home(p), text(p))
-    check('and add nothing', bare(p) == 0, str(bare(p)))
+def t_done_goes_home(p):
+    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); pick(p, 'Did not pick'); save(p)
+    if not has(p, '.result'): back(p); check('after saving, Back goes Home', home(p), title(p))
+def t_held_page_stays(p):
+    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); pick(p, 'Share biodata'); save(p)
+    back(p); back(p); check('the biodata page stays', has(p, 'a.send'), title(p))
+    tap(p, '#newnumber'); back(p); check('from its number pad: the biodata page', has(p, 'a.send'), title(p))
 def t_home_leaves_nothing(p):
     start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, '.homeicon')
     check('on Home by button nothing is left behind it', not p.evaluate('history.state?.inApp'), str(p.evaluate('history.state')))
-    girl(p, 'Ritika', 'Maangal'); back(p); back(p)
+    girl(p, 'Ritika', 'Maangal'); back(p)
     check('and the next visit works the same', home(p) and not p.evaluate('history.state?.inApp'), title(p))
 def t_forward_is_not_back(p):
     start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); back(p); p.go_forward(); wait(p)
-    check('Forward is not taken for Back', title(p) == 'Maangal', title(p))
+    check('Forward does not move her', home(p), title(p))
 def t_many_rounds_do_not_pile_up(p):
-    start(p); answer_all(p); tap(p, '.tile:has-text("Maangal")'); first = p.evaluate('history.length')
-    for _ in range(4): tap(p, '.row:has-text("Ritika")'); back(p)
+    start(p); answer_all(p); tap(p, '.tile:has-text("Maangal")'); first = p.evaluate('history.length'); back(p)
+    for _ in range(4): girl(p, 'Ritika', 'Maangal'); back(p)
     check('history does not grow', p.evaluate('history.length') == first, f"{first} {p.evaluate('history.length')}")
 
 # ---------- A real Back ----------
@@ -68,33 +84,32 @@ class Phone:
 def closes_only_from_home(f, name):
     got = f.arrow(); check(name + ': Back on Home leaves the app', got == 'CLOSED', got[:150])
 def v_site_girl(f):
-    f.tap('.tile', 'Maangal'); f.tap('.row', 'Ritika'); got = f.arrow(); check('Back from her page: the site', 'Ritika' in got and got != 'HOME', got[:150])
-    got = f.arrow(); check('Back from the site: Home, not closed', got == 'HOME', got[:150]); closes_only_from_home(f, 'after two Backs')
+    f.tap('.tile', 'Maangal'); f.tap('.row', 'Ritika'); got = f.arrow(); check('Back from her page: Home, not closed', got == 'HOME', got[:150])
+    closes_only_from_home(f, 'after one Back')
 def v_again_and_again(f):
-    f.tap('.tile', 'Maangal')
-    for _ in range(3): f.tap('.row', 'Ritika'); f.arrow()
-    got = f.arrow(); check('after several rounds: Home', got == 'HOME', got[:150])
-    f.tap('.tile', 'Maangal'); got = f.arrow(); check('a site opened again: Back goes Home', got == 'HOME', got[:150])
+    for i in range(4):
+        f.tap('.tile', 'Maangal'); got = f.arrow(); check(f'round {i}: Back from a site goes Home', got == 'HOME', got[:150])
     f.tap('.tile', 'Maangal'); f.tap('.homeicon'); f.tap('.tile', 'Maangal'); got = f.arrow(); check('after the Home button too', got == 'HOME', got[:150]); closes_only_from_home(f, 'after the Home button')
 def v_someone(f):
-    f.tap('#someone'); f.tap('#kind-phone'); f.tap('.recent')
-    f.arrow(); f.arrow(); got = f.arrow(); check('Someone called: three Backs reach Home', got == 'HOME', got[:150])
+    f.tap('#someone'); f.tap('#kind-phone'); f.tap('.recent'); got = f.arrow(); check('Someone called: Back goes Home', got == 'HOME', got[:150])
 def v_details(f):
     f.tap('#app button.link'); got = f.arrow(); check('details: Back goes Home', got == 'HOME', got[:150]); closes_only_from_home(f, 'details')
 def v_reload(f):
     f.tap('.tile', 'Maangal'); f.tap('.row', 'Ritika'); f.page.reload(); f.page.wait_for_selector('#app h1'); wait(f.page)
-    f.tap('.tile', 'Maangal'); f.tap('.row', 'Ritika'); f.arrow(); got = f.arrow(); check('after reopening: site, her, Back, Back: Home', got == 'HOME', got[:150])
+    f.tap('.tile', 'Maangal'); f.tap('.row', 'Ritika'); got = f.arrow(); check('after reopening: her page, Back: Home', got == 'HOME', got[:150])
 def v_form(f):
     f.tap('.tile', 'Maangal'); f.tap('.row', 'Ritika'); f.tap('a.call')
-    got = f.arrow(); check('open call: Back asks first', 'CLOSED' != got and f.js("!!document.querySelector('#keepcall')"), got[:150])
-    got = f.arrow(); check('open call: Back again returns to the form', f.js("!!document.querySelector('.result')"), got[:150])
+    seen = [f.arrow() for _ in range(5)]; check('open call: Back five times stays on the form', 'CLOSED' not in seen and f.js("!!document.querySelector('.result')"), str(seen.count('CLOSED')))
 def v_held_page(f):
     f.tap('.tile', 'Maangal'); f.tap('.row', 'Ritika'); f.tap('a.call'); f.tap('.result', 'Share biodata'); f.tap('.stick button')
     held = f.js("!!document.querySelector('a.send')"); check('the biodata page is reached', held, f.where()[:150])
     seen = [f.arrow() for _ in range(12)]; check('Back twelve times on it never leaves the app', 'CLOSED' not in seen and f.js("!!document.querySelector('a.send')"), str(seen.count('CLOSED')))
+def r_mum(f):
+    f.tap('.tile', 'Shaadi.com'); f.tap('.row', 'Test S1'); got = f.arrow(); check('Mum: her page, Back: Home', got == 'HOME', got[:150])
+    closes_only_from_home(f, 'Mum')
 def r_owner(f):
     check('the made-up owner is signed in', f.js("!!document.querySelector('#owner')"), f.where()[:200])
-    f.tap('.tile', 'Shaadi.com'); f.tap('.row', 'Test S1'); f.arrow(); got = f.arrow(); check('owner: site, her, Back, Back: Home', got == 'HOME', got[:150])
+    f.tap('.tile', 'Shaadi.com'); f.tap('.row', 'Test S1'); got = f.arrow(); check('owner: her page, Back: Home', got == 'HOME', got[:150])
     f.tap('#owner'); f.tap('.tab', 'History'); f.tap('.row', 'Test S1'); got = f.arrow(); check('owner view: Back goes Home', got == 'HOME', got[:150]); closes_only_from_home(f, 'owner view')
 
 def run_real(pw):
@@ -103,7 +118,7 @@ def run_real(pw):
         ctx, page = context(browser, real=name.startswith('r_'))
         try:
             f = Phone(ctx, page)
-            if name.startswith('r_'): real(page, 'owner'); f.open(False)
+            if name.startswith('r_'): real(page, 'owner' if name == 'r_owner' else 'caller'); f.open(False)
             else:
                 page.goto(BASE + 'manifest.json'); page.goto(BASE + 'README.md')
                 check(fn.__name__ + ' control: the arrow goes back', f.arrow() == 'CLOSED', 'the Back arrow was not where expected')

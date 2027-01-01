@@ -553,7 +553,7 @@ setInterval(() => {
   soon(); if (state.session && ['home', 'list', 'send', 'owner'].includes(S.screen) && Date.now() - (state.loadedAt || 0) > 5 * MINUTE) sync.refresh().then(() => soon()); // what he changed in the tracker comes by itself
 }, 20000); setInterval(topLine, 3000); // time passes: due calls, the goal time, midnight
 
-// The phone's own Back button: one step back in the lists; no way past a question or an open call.
+// The phone's own Back button: Home from any page; on Home it leaves the app.
 // Chrome's Back skips over history entries that were added without a tap, and then the app closes. So after a Back the
 // app adds nothing: it steps forward again onto the entry that a tap made.
 let stepping = false; // our own step back, when she came Home by a button: one phone Back then leaves the app
@@ -569,7 +569,10 @@ addEventListener('popstate', () => {
   tapped = false;
   if (stepping) { stepping = false; guardBack(); return; }
   if (history.state?.inApp) return;
-  const toCalls = () => S.picked || S.pickedKey || S.telling || S.four !== null ? go('someone', { picked: '', pickedKey: '', telling: false, told: false, four: null }) : S.kind ? go('someone', { kind: '' }) : app.home();
-  const back = { girl: () => go('list'), after: () => app.call?.fixes ? drop() : go('dropping'), confirm: () => go(S.confirm?.from || 'home'), profile: app.backToQuestions, send: () => draw(), number: leaveNumber, remind: () => go('girl'), someone: toCalls, owner: app.home, allow: app.allowNo, signout: () => go('details'), list: app.home, details: app.home, later: () => go('after'), dropping: () => go('after'), which: () => go('after'), dates: () => go('later') }[S.screen];
-  if (back) back(); else if (S.screen && S.screen !== 'signin') guardBack();
+  // One press goes Home from any page. The steps of an open call and an owed biodata stay where they are.
+  const stays = IN_FORM.includes(S.screen === 'confirm' ? S.confirm?.from : S.screen) || (S.screen === 'number' && S.padCall && sync.openCall(S.padCall)) || (S.screen === 'send' && app.owed());
+  if (stays || ['', 'home', 'signin', 'notice'].includes(S.screen)) { if (S.screen !== 'signin') guardBack(); }
+  else if (S.screen === 'number' && app.owed()) leaveNumber(); // the number pad of the biodata page
+  else if (S.screen === 'allow') app.allowNo();
+  else app.home();
 });
