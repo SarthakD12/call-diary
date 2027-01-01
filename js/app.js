@@ -21,9 +21,9 @@ const STILL = 1000; // after a new screen no tap counts for this long, in millis
 const nothing = { ...readReply({}), progressAt: 0 };
 
 export const screens = {}; // name: function that gives what to show. Filled by main.js from screens/
-export const parts = { goal: null, voice: null, update: null, log: null, demo: null }; // may be missing: the app goes on without them
+export const parts = { goal: null, voice: null, update: null, log: null, calllog: null, demo: null }; // may be missing: the app goes on without them
 const S = { screen: '', site: '', key: '', call: '', done: null, undo: '', openedAt: 0, notice: '', outNote: '', outBusy: false, touched: false,
-  tab: '', pad: '', padCall: '', picked: '', telling: false, told: false, report: '', four: null, confirm: null };
+  tab: '', peek: '', came: null, hold: null, pad: '', padCall: '', picked: '', telling: false, told: false, report: '', four: null, confirm: null };
 let calls = null; // the phone's recent calls, once asked for
 
 const data = () => state.data || { ...nothing, progressAt: now() };
@@ -68,6 +68,7 @@ export const app = {
     return list.filter((r) => !they || r.does !== 'again'); // when they called, "did not pick" makes no sense
   },
   needWho: (c) => c.result === 'Call back later',
+  get phoneList() { return parts.calllog?.installed() ? parts.calllog : null; },
   get calls() { if (calls === null) { calls = undefined; recentCalls().then((x) => { calls = x; if (S.screen === 'someone') draw(); }); } return calls === undefined ? null : calls; },
   inDays: (n) => addDays(dayIST(now()), n),
   demo: store.DEMO, demoNote(kind, number) { if (store.DEMO) note(W.demo[kind](number)); },
@@ -86,22 +87,57 @@ function press(digits) { S.pad = digits; store.put('pad', { key: S.key, digits }
 /** "Are you sure?" before something that can not be taken back by a tap. */
 function confirm(words, yes) { go('confirm', { confirm: { words, yes, from: S.screen } }); }
 
-/** Just before a call or a message the helper is asked whether she may still be shown. No internet or no answer in time: the call goes. */
-let checking = false;
-async function reach(event, g, then) {
+/** Just before a call or a message the helper is asked whether she may still be shown.
+ * A call goes when no answer comes in time. A biodata send (mustAnswer) waits for the answer: the page says so and asks again by itself. */
+let checking = false, holdTimer = 0;
+const PASSED = MINUTE; // how long the page says "ready". The tap still asks again; if nothing comes then, this answer counts
+const ACTIVE = ['send'];
+async function ask1(g, wait) { return navigator.onLine === false ? { ok: false, code: 'NET', retry: true } : ask('check', { site: g.site, girlId: g.id }, wait); }
+const noAnswer = (r) => !r.ok && r.retry !== false;
+/** Any clear "no" stops it. */
+const refused = (r) => r.ok ? r.eligible === false : r.retry === false;
+/** Home, unless she has gone to another screen meanwhile: that one stays as it is. */
+async function heldBack(from = S.screen, at = S.key) { drop_hold(); note(W.blocked); await sync.refresh(); if (S.screen === from && S.key === at) app.home(); else soon(); }
+function drop_hold() { clearTimeout(holdTimer); S.hold = null; }
+function holdFor(g) {
+  S.hold = { key: g.key, site: g.site, id: g.id, ready: false, tries: 0 };
+  draw(); retryHold(5000);
+}
+function retryHold(ms) { clearTimeout(holdTimer); holdTimer = setTimeout(tryHold, ms); }
+async function tryHold() {
+  const x = S.hold; if (!x || x.ready) return;
+  if (!ACTIVE.includes(S.screen) || S.key !== x.key) return drop_hold();
+  if (document.hidden || checking) return retryHold(3000);
+  checking = true;
+  let r; try { r = await ask1({ site: x.site, id: x.id }, 15000); } finally { checking = false; }
+  if (S.hold !== x) return;
+  if (!ACTIVE.includes(S.screen) || S.key !== x.key) { // she left the page while it was asking: a "no" still counts, without moving her
+    drop_hold(); if (refused(r)) { note(W.blocked); await sync.refresh(); soon(); } return;
+  }
+  if (r.code === 'SIGN_IN') { drop_hold(); return sync.sessionOver(); }
+  if (noAnswer(r)) return retryHold([5000, 10000, 20000, 30000][Math.min(x.tries++, 3)]);
+  if (refused(r)) return heldBack();
+  x.ready = true; x.at = Date.now(); draw();
+  clearTimeout(holdTimer); holdTimer = setTimeout(() => { if (S.hold !== x) return; x.ready = false; x.tries = 0; draw(); tryHold(); }, PASSED);
+}
+async function reach(event, g, then, mustAnswer) {
   event.preventDefault();
   if (checking) return;
   const href = event.currentTarget.getAttribute('href'), from = S.screen, at = S.key;
+  const go = () => { then(); if (href) { const a = h('a', { href, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); } };
+  const held = mustAnswer && S.hold?.key === g.key ? S.hold : null;
+  if (held && !held.ready) return tryHold(); // she tapped again while it waits
+  const fresh = () => !!held && Date.now() - held.at < PASSED; // looked at after the wait, not at the tap
   checking = true;
   try {
-    const r = navigator.onLine === false ? {} : await ask('check', { site: g.site, girlId: g.id }, 2500);
+    const r = await ask1(g, 2500);
     if (r.code === 'SIGN_IN') return sync.sessionOver();
+    if (refused(r)) return await heldBack(from, at); // a "no" counts even if she has moved on, and takes any earlier "yes" with it
     // she has moved on meanwhile: what she tapped is not on the screen any more
     if (S.screen !== from || S.key !== at || (from === 'send' && app.owed()?.key !== g.key) || (href && ![...document.querySelectorAll('#app a[href]')].some((x) => x.getAttribute('href') === href))) return;
-    // Any clear "no" stops it. Only no internet, or a helper that is busy or slow, lets it go.
-    if (r.ok ? r.eligible === false : r.retry === false) { note(W.blocked); await sync.refresh(); return app.home(); }
-    then();
-    if (href) { const a = h('a', { href, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); }
+    if (mustAnswer && noAnswer(r) && !fresh()) return holdFor(g);
+    if (mustAnswer) drop_hold();
+    go();
   } finally { checking = false; }
 }
 
@@ -112,6 +148,7 @@ function go(screen, x = {}) {
   if (state.ended && !MAY_FINISH.includes(screen)) return sign('ended');
   if (screen !== 'after') { parts.voice?.forget(); S.undo = ''; }
   if (screen === 'someone' && S.screen !== 'someone') Object.assign(S, { picked: '', telling: false, told: false, four: null }); // nobody left over from last time
+  if (screen !== S.screen) S.peek = '';
   Object.assign(S, { outNote: '', outBusy: false }, x, { screen });
   if (!IN_FORM.includes(screen)) S.call = '';
   if (screen === 'number') S.pad = padFor(S.key);
@@ -119,11 +156,12 @@ function go(screen, x = {}) {
   if (screen !== 'someone') calls = null;
   if (screen === 'done') store.put('place', { at: now(), screen, site: S.site, key: S.key, done: S.done }); else store.del('place');
   splash(false); $('signin').hidden = true; draw(true);
+  if (S.came && ['home', 'list', 'girl'].includes(S.screen)) setTimeout(showCame, 0);
   const asks = [...document.querySelectorAll('.ask')];
   if (screen === 'questions' && !S.key && asks.some((c) => c.classList.contains('answered'))) asks.find((c) => !c.classList.contains('answered'))?.scrollIntoView({ block: 'start' }); // where she stopped
   if (screen === 'questions' && S.key) asks.find((c) => c.dataset.key === S.key)?.scrollIntoView({ block: 'start' }); // back at the same family
 }
-function sign(why) { parts.voice?.forget(); S.screen = 'signin'; S.call = ''; $('app').replaceChildren(); splash(false); topLine(); signScreen(why, { ready: open, notice: showNotice }); }
+function sign(why) { S.came = null; parts.voice?.forget(); S.screen = 'signin'; S.call = ''; $('app').replaceChildren(); splash(false); topLine(); signScreen(why, { ready: open, notice: showNotice }); }
 export function showNotice(kind) { S.notice = kind === 'paused' && state.session && state.misses < 3 ? 'busy' : kind; S.screen = 'notice'; $('signin').hidden = true; splash(false); draw(true); }
 app.leaveNotice = () => S.notice === 'empty' ? location.reload() : state.session ? open() : sign();
 
@@ -173,6 +211,28 @@ function topLine() {
     : t ? W.bar[fix ? 'fix' : t === 'offline' ? t : 'busy'] : problems().length ? W.bar.part : others > 0 ? W.bar.others(others) : null);
 }
 
+/* ---------- A number back from the phone's call list ---------- */
+/** The number is taken out of the address at once and kept here until it can be shown: a biodata that is owed and an open call come first. */
+export async function takeReturn() {
+  if (!state.data || !S.screen || ['signin', 'notice'].includes(S.screen) || splashOn()) return; // not open yet: decide() asks again
+  const dial = await parts.calllog?.returned(); app.world = world();
+  if (dial === '') note(W.phoneListFailed);
+  if (dial) {
+    const came = S.came = { dial, at: Date.now() };
+    setTimeout(() => { if (S.came === came) S.came = null; }, 30 * MINUTE); // forgotten even if nothing else happens
+  }
+  if (!showCame() && S.screen === 'someone') draw();
+}
+/** Who has it, or "tell your son" (a number nobody has is not kept or sent). */
+function showCame() {
+  const came = S.came; if (!came) return false;
+  if (Date.now() - came.at > 30 * MINUTE) { S.came = null; return false; }
+  app.world = world(); if (app.owed() || sync.openCalls().length) return false;
+  S.came = null;
+  go('someone', app.world.everyone.some((g) => g.numbers.some((n) => n.dial === came.dial)) ? { picked: came.dial, telling: false } : { telling: true, picked: '' });
+  return true;
+}
+
 /* ---------- Opening the app ---------- */
 const freshPlace = () => { const p = store.get('place'); return p && Math.abs(now() - p.at) < 10 * MINUTE ? p : null; };
 /** The biodata page first; then an unfinished call, then the questions, then Home. */
@@ -187,6 +247,7 @@ function decide() {
   S.openedAt = 0;
   // The questions are Mum's: the owner is not held at them (they stay on his Home).
   if ((data().role !== 'owner' && data().settings.questions && app.world.toAsk.length) || savedYes().length) go('questions', { site: '', key: '' }); else app.home();
+  void takeReturn();
 }
 /** Whatever goes wrong while opening, she never stays on the first picture. */
 export async function open() {
@@ -445,7 +506,7 @@ document.addEventListener('visibilitychange', () => {
   if (Date.now() - hiddenAt > 10 * MINUTE && !IN_FORM.includes(S.screen) && !freshPlace()) return void open();
   sync.pump(); if (S.screen !== 'notice' && Date.now() - (state.loadedAt || 0) > MINUTE) sync.refresh().then(() => soon());
 });
-addEventListener('online', () => { sync.retrySoon(); sync.endOld(); if (state.trouble === 'offline') state.trouble = ''; if (S.screen === 'notice' && state.session) open(); else if (state.session) sync.pump().then(sync.refresh).then(() => soon()); });
+addEventListener('online', () => { if (S.hold) retryHold(500); sync.retrySoon(); sync.endOld(); if (state.trouble === 'offline') state.trouble = ''; if (S.screen === 'notice' && state.session) open(); else if (state.session) sync.pump().then(sync.refresh).then(() => soon()); });
 addEventListener('offline', () => { state.trouble = 'offline'; soon(); });
 setInterval(() => {
   if (document.hidden) return;
@@ -460,6 +521,7 @@ function guardBack() {
   if (!['home', 'notice'].includes(S.screen) && !history.state?.inApp) history.pushState({ inApp: 1 }, '');
 }
 addEventListener('popstate', () => {
+  if (parts.calllog?.arriving()) return;
   if (stepping) { stepping = false; guardBack(); return; }
   if (history.state?.inApp) return;
   const toCalls = () => S.picked || S.telling || S.four !== null ? go('someone', { picked: '', telling: false, told: false, four: null }) : app.home();

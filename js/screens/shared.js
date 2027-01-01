@@ -1,17 +1,19 @@
 // Small pieces that more than one screen uses.
-import { h, icon, slash, beside, both } from '../dom.js';
+import { h, icon, slash } from '../dom.js';
 import { W, inWords } from '../words.js';
 import { typed } from '../rules.js';
 
-export const backButton = (onclick) => h('button.back', { onclick }, beside(icon('back'), slash(W.back)));
+const round = (cls, pic, words, onclick, id) => h('button.' + cls, { id, onclick, 'aria-label': slash(words) }, icon(pic, 26));
+export const backButton = (onclick) => round('back', 'back', W.back, onclick);
+export const homeButton = (app) => round('homeicon', 'home', W.goHome, app.home);
+export const topBar = (back, middle, home) => h('div.top', null, back, h('div.grow', null, middle), home);
+export const avatar = (g) => h('div.av', { 'aria-hidden': 'true' }, [...g.name][0]);
 export const amberBox = (words, big = 't20') => h('div.amber-box', { class: big }, h('b', null, words[0]), h('div.t18', null, words[1]));
 
-/** Where she stands, short, with a picture. past: the last thing that happened instead. */
+/** Where she stands, or with past the last thing that happened: one quiet line. A closed one is in a tinted box. */
 export function stands(app, g, past) {
-  const words = past ? W.lastCall(g, app.world, app.data) : W.tag(g, app.world, app.data), closed = g.todo.type === '';
-  const pic = g.stage === 'send' || g.stage === 'waiting' ? 'chat' : g.last ? app.resultOf(g.last.result).icon || 'call' : 'call';
-  const colour = g.stage === 'new' ? 'mint' : closed || g.todo.type === 'wait' ? 'pink' : 'amber';
-  return h('div.stands', { class: colour }, icon(pic, 26), h('div', null, h('b', null, words[0]), h('div', null, words[1])));
+  const words = past ? W.lastCall(g, app.world, app.data) : W.tag(g, app.world, app.data);
+  return h('div.stands', { class: g.todo.type === '' ? 'pink' : '' }, slash(words));
 }
 
 // To show one more thing about her: a line in this list (and its label in words.js).
@@ -29,18 +31,22 @@ const FACTS = [
   ['note', (g) => g.last?.remark || ''],
   ['earlier', (g) => (g.last ? typed(g) : g.momCalls).map(inWords).join('\n')] // what was typed by hand is always shown
 ];
-/** Who and which number this is about, on every step after a call. */
+/** Who and which number this is about, on every step after a call. The button opens her profile right there. */
 export function about(app, g, number) {
-  const n = g.numbers.find((x) => x.show === number);
-  return h('div.about', null, h('b', null, g.name), `, ${g.site}`, number && [h('br'), number + (n?.note ? ` (${n.note})` : '')]);
+  const n = g.numbers.find((x) => x.show === number), open = app.S.peek === g.key;
+  return [h('div.about', null, avatar(g), h('div.grow', null, h('b', null, g.name), h('span.sub', null, [g.site, g.age && W.years(g.age), g.city].filter(Boolean).join(' · ')), number && h('span.sub', null, number + (n?.note ? ` (${n.note})` : ''))),
+    !g.gone && h('button.openher', { id: 'peek', 'aria-expanded': String(open), 'aria-label': slash(open ? W.closeProfile : W.seeProfile), onclick: () => { app.S.peek = open ? '' : g.key; app.draw(); } }, icon(open ? 'back' : 'open', 24))),
+    open && !g.gone && profile(app, g)];
 }
-export const nameLine = (g) => h('div.top.apart', null, h('h1.t29', null, g.name));
+export const nameLine = (g) => h('h1.t29', null, g.name);
 /** Everything about her except her name and the buttons to call. */
 export function profile(app, g) {
   const facts = FACTS.map(([k, get]) => [W.facts[k], get(g)]).filter(([, v]) => v);
   const by = g.madeByHerself ? W.madeByHerself : /parent|father|mother|guardian/i.test(g.madeBy) ? W.madeByParents : g.madeBy && W.madeBy(g.madeBy);
   return [
-    by && h('div.made-by', { class: g.madeByHerself ? 'yellow' : 'pink' }, by),
+    by && h('div.made-by', { class: g.madeByHerself ? 'yellow' : '' }, by),
     h('div.facts', null, facts.map(([[hi, en], v]) => h('div.fact', null, h('div.label', null, h('b', null, hi), h('div', null, en)), h('div.value', null, v))))
   ];
 }
+/** Her page on the site she came from, if the tracker has the address. */
+export const siteLink = (app, g) => (g.link || (app.demo && !g.gone)) && h('a.btn.sitelink', { id: 'sitelink', href: g.link || null, target: '_blank', rel: 'noreferrer', onclick: () => app.demoNote('site', g.site) }, h('span.ib', null, icon('open', 24), h('span', null, W.openSite[0])), h('span.en', null, W.openSite[1]));

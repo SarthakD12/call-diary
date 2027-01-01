@@ -118,7 +118,7 @@ with sync_playwright() as p:
     # 8 Reminder on day 3, call after 7 days, reply
     start(page); answer_all(page); tap(page, '.banner:has-text("reminder")'); tap(page, '.row:has-text("Sneha")'); shot(page, '17-remind')
     tap(page, 'a.send'); tap(page, '#yes'); check('reminder recorded', 'reminder' not in text(page).lower() or 'Sneha' not in text(page), text(page))
-    home(page); tap(page, '.banner.green'); check('7 days with no reply is a call', 'Nidhi' in text(page) and 'No reply yet' in text(page), text(page)); shot(page, '18-tocall')
+    home(page); tap(page, '#tocall'); check('7 days with no reply is a call', 'Nidhi' in text(page) and 'No reply yet' in text(page), text(page)); shot(page, '18-tocall')
     tap(page, '.row:has-text("Nidhi")'); tap(page, '#replied'); check('Interested offered for a reply', page.locator('.result:has-text("Interested")').count() >= 1)
     check('did not pick not offered when they called', page.locator('.result:has-text("Did not pick")').count() == 0)
     page.locator('.result').filter(has_text='Interested').last.click(); wait(page); save(page); check('interested saved', page.locator('.well').count() == 1, text(page))
@@ -128,7 +128,7 @@ with sync_playwright() as p:
     check('calls list without outgoing', page.locator('.recent').count() == 3, str(page.locator('.recent').count()))
     tap(page, '.recent >> nth=0'); check('match shown', 'Divya' in text(page), text(page)); shot(page, '20-match')
     tap(page, '.yesher'); pick(page, 'Call back later'); tap(page, '.stick button'); when(page, 'I will call')
-    home(page); tap(page, '.tile:has-text("Maangal")'); check('closed stays closed', 'They are not interested' in page.locator('.row:has-text("Divya")').inner_text(), text(page))
+    home(page); tap(page, '.tile:has-text("Maangal")'); tap(page, '#closed'); check('closed stays closed', 'They are not interested' in page.locator('.row:has-text("Divya")').inner_text(), text(page))
     start(page); answer_all(page); tap(page, '#someone'); tap(page, '.recent >> nth=2'); check('unknown number: tell the son', page.locator('#report').count() == 1, text(page))
     page.fill('#report', 'sample note'); tap(page, '#tell'); check('report sent', 'Sent to your son' in text(page), text(page)); shot(page, '21-told')
 

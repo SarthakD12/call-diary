@@ -12,6 +12,7 @@ export const ICONS = {
   send: [["path", {"d": "M5.5 2.5h8.5l5 5v14H5.5zM14 2.5v5h5"}], ["path", {"d": "M12.2 18.5v-7M9 14.2l3.2-3.2 3.2 3.2"}]],
   back: [["path", {"d": "M20.5 12H4M11 5l-7 7 7 7"}]],
   home: [["path", {"d": "M2.8 11.8 12 3.8l9.2 8M5.5 9.8v11h13v-11M9.8 20.8v-6.3h4.4v6.3"}]],
+  open: [["path", {"d": "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"}]],
   go: [["path", {"d": "m8.5 4.5 7.5 7.5-7.5 7.5"}]],
   mic: [["rect", {"x": "8.5", "y": "2.5", "width": "7", "height": "11.5", "rx": "3.5"}], ["path", {"d": "M4.8 11a7.2 7.2 0 0 0 14.4 0M12 18.2v3.3"}]],
   micagain: [["g", {"transform": "translate(-2.4 4) scale(.8)", "stroke-width": "2.875"}, [["rect", {"x": "8.5", "y": "2.5", "width": "7", "height": "11.5", "rx": "3.5"}], ["path", {"d": "M4.8 11a7.2 7.2 0 0 0 14.4 0M12 18.2v3.3"}]]], ["path", {"d": "M22.6 6.6A3.7 3.7 0 1 1 18.9 2.9"}], ["path", {"d": "M19 .7v4.4l3.4-2.2z", "fill": "currentColor", "stroke-width": "1"}]],

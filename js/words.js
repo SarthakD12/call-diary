@@ -73,8 +73,9 @@ export const W = {
 
   // Lists
   listCall: ['कॉल करें', 'To call'], listRemind: ['याद दिलाना है', 'Send a reminder'], listCalled: 'फ़ोन आया था / They called', allProfiles: ['सभी प्रोफ़ाइल', 'All profiles'], empty: ['यहाँ कोई नहीं', 'Nobody here'],
-  inSite: { call: ['कॉल करें', 'To call'], wait: ['इंतज़ार', 'Waiting'], closed: ['पूरी हुई', 'Closed'] },
-  someone: ['किसी का फ़ोन आया था?', 'Did someone call you?'], questionsCard: (n) => ['क्या इनका फ़ोन आया?', n === 1 ? '1 family was to call you. Did they?' : n + ' families were to call you. Did they?'],
+  inSite: { ask: ['क्या इनका फ़ोन आया?', 'Did they call you?'], call: ['कॉल करें', 'To call'], wait: ['इंतज़ार', 'Waiting'], closed: ['बंद हो चुकी', 'Closed'] },
+  again: ['पहले ये: दोबारा कॉल', 'Call again first'], fresh: ['फिर नई', 'Then new'], allSites: ['सभी साइट', 'all sites'],
+  someone: ['किसी का फ़ोन आया था?', 'Did someone call you?'], phoneList: ['फ़ोन की कॉल लिस्ट', 'Phone call list'], phoneListFailed: ['कॉल लिस्ट से नंबर नहीं आया। Chrome में दोबारा कोशिश करें या नाम चुनें।', 'The number did not come through. Try again in Chrome, or choose the name.'], questionsCard: (n) => ['क्या इनका फ़ोन आया?', n === 1 ? '1 family was to call you. Did they?' : n + ' families were to call you. Did they?'],
   remindCard: ['याद दिलाना है', 'Send a reminder'],
   /** What to do about her now, or where she stands. */
   tag(g, w, data) {
@@ -114,7 +115,8 @@ export const W = {
   status: (s) => !noRequests(s) ? inWords(s) : /(^|[^a-z])verified/i.test(s.replace(/not verified/i, '')) ? 'जाँची हुई प्रोफ़ाइल / Verified' : '',
   manglik: (m) => /^no$/i.test(m) ? 'नहीं / No' : /^yes$/i.test(m) ? 'हाँ / Yes' : m,
   madeByHerself: 'लड़की ने खुद बनाई, नंबर उनका अपना हो सकता है / Made by herself, may be her number', madeByParents: 'माता-पिता ने बनाई / Made by parents', madeBy: (x) => 'प्रोफ़ाइल इन्होंने बनाई / Made by: ' + x,
-  call: 'कॉल करें / Call', chat: ['WhatsApp', 'खोलें / Open'], chatCall: 'WhatsApp कॉल / Call', phoneCall: ['फ़ोन कॉल', 'Phone call'], abroad: 'विदेश', chatCallHow: ['WhatsApp खुलेगा, ऊपर फ़ोन का निशान दबाएँ', 'WhatsApp opens; press the phone sign at the top'],
+  closeProfile: ['प्रोफ़ाइल बंद करें', 'Close the profile'], openSite: ['साइट पर प्रोफ़ाइल खोलें', 'Open profile on the site'],
+  call: 'कॉल करें / Call', callShort: 'कॉल', chat: ['WhatsApp', 'खोलें / Open'], chatCall: 'WhatsApp कॉल / Call', phoneCall: ['फ़ोन कॉल', 'Phone call'], abroad: 'विदेश', chatCallHow: ['WhatsApp खुलेगा, ऊपर फ़ोन का निशान दबाएँ', 'WhatsApp opens; press the phone sign at the top'],
 
   // Asked first, so that one tap can not do it
   confirmNo: ['नहीं, वापस जाएँ', 'No, go back'], confirmYes: ['हाँ, पक्का है', 'Yes, I am sure'],
@@ -122,6 +124,8 @@ export const W = {
   sureLock: (result) => [['जवाब बदलें?', 'Change the answer?'], [`बायोडाटा नहीं भेजा जाएगा: ${RESULT_HI[result] || result}`, `The biodata will not be sent: ${result}`]],
   sureAfterSend: (result) => [['जवाब बदलें?', 'Change the answer?'], [`बायोडाटा भेजा जा चुका है। नया जवाब: ${RESULT_HI[result] || result}। आपके बेटे को बताया जाएगा।`, `The biodata has been sent. New answer: ${result}. Your son is told.`]],
   sureRemove: (name) => [["Mom के लिए हटाएँ?", "Remove from Mom's list?"], [name, 'You can put her back from the owner view.']],
+  holding: ['थोड़ा रुकिए, अभी भेज नहीं सकते। अपने आप फिर जाँच हो रही है। कुछ नहीं खोया है।', 'Please wait. Checking before you send; it tries again by itself. Nothing is lost.'],
+  holdReady: ['जाँच हो गई। अब भेज सकती हैं।', 'Checked. You can send now.'],
   blocked: 'यह प्रोफ़ाइल अभी रोकी गई है, कॉल न करें।\nThis profile is held back now. Do not call.',
   numberNoWa: ['इस नंबर पर WhatsApp नहीं है। दूसरा नंबर पूछिए।', 'This number has no WhatsApp. Ask for another number.'],
   numberWrong: ['यह नंबर गलत निकला था। दूसरा नंबर पूछिए।', 'This number was wrong. Ask for another number.'],
@@ -141,7 +145,7 @@ export const W = {
   oldCall(day, today) { const [hi, en] = dayWords(day, today), n = away(day, today); return n === -1 ? ['यह कल की कॉल है', "This is yesterday's call"] : [`यह ${hi.replace(/ को$/, '')} की कॉल है`, `This call was ${en}`]; },
   youCalled: (n) => 'आपने कॉल की / You called ' + n,
   already: 'यह कॉल दूसरे फ़ोन पर नोट हो चुकी है / Already noted on your other phone',
-  remark: ['क्या बात हुई', 'Remark'], remarkHint: 'आप जो बोलेंगी, यहाँ लिखा दिखेगा / Your words show here', clear: 'मिटाएँ / Clear', bringBack: 'मिटाया हुआ वापस लाएँ / Bring back',
+  remark: ['क्या बात हुई', 'Remark'], remarkHint: 'आपकी क्या बात हुई, कृपया यहाँ बताएँ या नीचे वाला बोलने का बटन दबाएँ', clear: 'मिटाएँ / Clear', bringBack: 'मिटाया हुआ वापस लाएँ / Bring back',
   speak: ['माइक दबाएँ और बताएँ कि क्या बात हुई', 'Tap the mic and say what happened'], speakAgain: ['और बोलना हो तो दबाएँ', 'Speak again: tap the mic'],
   listeningTap: ['सुन रहे हैं... हो गया तो दबाएँ', 'Listening... tap when done'], writing: ['लिख रहे हैं...', 'Writing...'],
   micOn: ['पहले माइक चालू करें', 'Turn on the mic first'],
@@ -167,7 +171,11 @@ export const W = {
   notSaved: ['अभी सेव नहीं हुआ', 'Not saved yet'], keepOpen: ['ऐप बंद न करें।', "Don't close the app."],
   notSavedWhy: ['फ़ोन में जगह नहीं है और इंटरनेट से भी सेव नहीं हो पाया। यह कॉल अभी सिर्फ़ इस खुले ऐप में है। ऐप बंद हुआ तो यह कॉल मिट जाएगी। इंटरनेट आते ही यह अपने आप सेव होगी और यह पन्ना अपने आप बदल जाएगा।', 'The phone is full and the internet could not save it either. This call is only in this open app for now. If the app is closed, this call will be lost. It will save by itself when the internet is back, and this page will then change by itself.'],
   goOnOpen: ['समझ गई, ऐप खुला रखूँगी। आगे बढ़ें', 'I understand, I will keep the app open. Go on'],
-  wow: 'वाह मम्मी!', wellDone: 'बहुत बढ़िया, मम्मी!', flower: 'एक और फूल मिला / You earned a flower', noted: 'कॉल नोट हो गई / Call noted',
+  done: ['बहुत बढ़िया, मम्मी!', 'Well done'], firstNoPick: ['पहला नंबर नहीं उठा', 'First number did not pick'], callOtherNow: ['अभी दूसरे नंबर पर कॉल करें', 'Call the other number now'],
+  markedWrong: (n) => n ? [n + ' गलत नंबर', 'Marked as a wrong number'] : ['गलत नंबर', 'Marked as a wrong number'], hasOther: ['इनका एक और नंबर है', 'They have one more number'],
+  sonTakes: ['यह अब बेटा देखेंगे', 'Your son will take this one'], tomorrow: ['कल फिर कॉल करेंगे', 'We will try again tomorrow'], tryOf: (n) => [`कोशिश ${n} / 3`, `Try ${n} of 3`],
+  willRemind: ['हम याद दिलाएँगे', 'We will remind you'], willAsk: ['समय पर हम पूछेंगे', 'We will ask you after that time'],
+  wow: 'वाह मम्मी!', flower: 'एक और फूल मिला / You earned a flower', noted: 'कॉल नोट हो गई / Call noted',
   youChose: ['आपने चुना', 'You chose'], saved: 'सेव हो गया / Saved', saving: 'सेव हो रहा है... / Saving...', safeHere: 'फ़ोन में सुरक्षित, बाद में सेव होगा / Safe on the phone, will be saved later',
   allWrong: (first, n, data) => [first + (n === 1 ? ' का नंबर गलत निकला।' : n === 2 ? ' के दोनों नंबर गलत निकले।' : ' के सभी नंबर गलत निकले।') + ` अब ये ${data?.sonHindi || data?.son || 'आपके बेटे'} की लिस्ट में जाएँगी। आपको और कुछ नहीं करना है।`,
     (n === 1 ? `${first}'s number is wrong.` : `${n === 2 ? 'Both' : 'All'} of ${first}'s numbers are wrong.`) + ` She now goes to ${data?.son || 'your son'}'s list. You don't need to do anything more.`],
@@ -238,6 +246,6 @@ export const W = {
     old: ['नया ऐप आ गया है। ऐप बंद करके फिर खोलें।', 'There is a new app. Please close it and open it again.'],
     part: ['ऐप का एक हिस्सा नहीं चल रहा। आप कॉल कर सकती हैं, सेव भी होगा। अपने बेटे को बताएँ।', 'One part of the app is not working. You can still call and save. Please tell your son.']
   },
-  demo: { name: ['नमूना ऐप, सब बनावटी है', 'Sample app, everything is made up'], again: 'Start again', later: 'Open 3 hours later', call: (n) => `नमूना: यहाँ फ़ोन खुलता और ${n} पर कॉल लगती\nSample: the phone would open and call ${n}`, chat: (n) => `नमूना: यहाँ ${n} का WhatsApp खुलता\nSample: WhatsApp would open for ${n}`, message: (n) => `नमूना: यह मैसेज ${n} के WhatsApp में खुलता\nSample: this message would open in WhatsApp for ${n}` },
+  demo: { site: (s) => `नमूना: यहाँ ${s} पर प्रोफ़ाइल खुलती\nSample: her profile would open on ${s}`, name: ['नमूना ऐप, सब बनावटी है', 'Sample app, everything is made up'], again: 'Start again', later: 'Open 3 hours later', call: (n) => `नमूना: यहाँ फ़ोन खुलता और ${n} पर कॉल लगती\nSample: the phone would open and call ${n}`, chat: (n) => `नमूना: यहाँ ${n} का WhatsApp खुलता\nSample: WhatsApp would open for ${n}`, message: (n) => `नमूना: यह मैसेज ${n} के WhatsApp में खुलता\nSample: this message would open in WhatsApp for ${n}` },
   elsewhere: 'यह कॉल दूसरे फ़ोन पर नोट हो चुकी है।\nThis call was already noted on your other phone.', second: 'यह कॉल दूसरे फ़ोन से पहले ही नोट थी। दोनों बातें रख ली गई हैं।\nThis call was already noted on your other phone. Both notes are kept.'
 };

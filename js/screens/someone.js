@@ -33,6 +33,7 @@ export function show(app) {
   }
   return [
     top(app.home, W.pickCall),
+    app.phoneList && h('button.btn.big.green', { id: 'phonelist', onclick: () => app.phoneList.openList() }, both(W.phoneList)),
     app.calls === null && h('div.t20', null, slash(W.opening)),
     app.calls && !app.calls.length && h('div.white-box', null, h('b', null, W.callsNone[0]), h('div.en', null, W.callsNone[1])),
     h('div.rows', null, (app.calls || []).map((c) => {
