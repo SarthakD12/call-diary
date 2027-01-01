@@ -120,9 +120,13 @@ h1 .en{font-size:22px}
 .digits{display:block;white-space:nowrap}
 .digits.long{font-size:15px}
 .digits.longer{font-size:13px}
+.number.dim{background:var(--off)}
+.number.dim .digits{color:var(--soft)}
 .act-btn{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;height:52px;border-radius:14px;border:2px solid var(--green);font-size:11px;line-height:1.15;font-weight:700;text-align:center}
 .act-btn.full{background:var(--green);color:var(--white)}
 .act-btn.other{background:var(--white);color:var(--mint-ink)}
+.dim .act-btn{border-color:var(--soft);color:var(--ink)}
+.dim .act-btn.full{background:var(--soft);color:var(--white)}
 .sitelink{display:block;text-align:center}
 
 /* What happened, Call when */

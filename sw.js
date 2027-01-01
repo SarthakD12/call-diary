@@ -1,7 +1,7 @@
 // Keeps only the app's own files, so that it opens without internet. Tracker details never pass through here:
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
-const NAME = 'call-diary-9-512e1cc5';
+const NAME = 'call-diary-9-64a51bf0';
 const FILES = {
   "./": "sha256-086veDJQUr9xe3cunyRi7qkP4+PwHK6OE3X9dYWnZzc=",
   "colours.css": "sha256-R1Ct7Ws/KeuBcnsRbAmp2xRngBY2PTslG2YjcyCx2eg=",
@@ -30,14 +30,14 @@ const FILES = {
   "js/problems.js": "sha256-dPUPUUDrwrDMH3RPYNlCFvuAjymZGw+XmCsZ5I97EvA=",
   "js/reply.js": "sha256-VRaMrChopjEC/VbIxMP+Ehc/DaUeqavRl2s1Xco0zNw=",
   "js/rules.js": "sha256-pgiCMAsCUJ0ulE2WYLeXBgmZoluttl2dHJ67Xo/Syr0=",
-  "js/screens/after.js": "sha256-hqPhUvur9dymgSWFB3kIvFtnCtoE84b113hDFsyRxuA=",
+  "js/screens/after.js": "sha256-lUhJnfSDXQ6eakD+X6Poq2qb+Q67Re3M2Llr8A41tp4=",
   "js/screens/allow.js": "sha256-uuXLZ1ZA/uPj4K4mGdS0zvVJDuQQchHO4IKhOjwynoY=",
   "js/screens/confirm.js": "sha256-ZhGrg/iWwp+MZ6JXMl6s+5O3yTjPJM3FIjKYsPLQPfM=",
   "js/screens/dates.js": "sha256-y0jmr8w8K5ZFa3tnTcUtk/DMrSdyzmPFCAh/wc+/Sx4=",
   "js/screens/details.js": "sha256-xCEc1bUcdui+rE6/Rzx/tadstdZjesYzxK7p7CRNCD8=",
   "js/screens/done.js": "sha256-Zhq9+AmFfB0dFYeTasAGV7gyXFtQ/ciSnxnx39v5hf4=",
   "js/screens/dropping.js": "sha256-/M1z5Ry6mjo5sIaibWUASD3MZIRsJNfwHbRqjXq68+Y=",
-  "js/screens/girl.js": "sha256-HwljhGMPcwwC4dK0vOqVJqQycQ8QbWlK4IN1exChJi0=",
+  "js/screens/girl.js": "sha256-pLBFJPvznVq5DEIhHloB5FXmUoNAu6QZ+4o2+0xrHYc=",
   "js/screens/home.js": "sha256-TCD86bVcILOMiJ85Vp5iVdI4rYpEZgVC6WqVCid8W/I=",
   "js/screens/later.js": "sha256-WQZwGpwTIftvW0AMXwLN0vyFDMVic0nqhys4pXwpa18=",
   "js/screens/list.js": "sha256-gp9p33qPEiZFTCCWXNs6k3NgN4337JVA9iWsaheqJTg=",
@@ -59,9 +59,9 @@ const FILES = {
   "js/update.js": "sha256-Qaus5k1V/UeonOnJPd8xING7fWGLq4AepHV+pfpXUXA=",
   "js/version.js": "sha256-fBOMo8QcZlZivJxpoHt55HibuFjwhejwk0O931ONrmk=",
   "js/voice.js": "sha256-Svg0MBn9dFJUC1do4w508rUfMmiYXMI/6aXHvR15mxk=",
-  "js/words.js": "sha256-Fi4+ZtcsyAadhwKBEhl4Nv9Xruab+m/BKDy7iyrkGjE=",
+  "js/words.js": "sha256-W9vhi8v3oRNNS0e/hPR0g2Y9zhzuOZdJLtMvdZ4xkSk=",
   "manifest.json": "sha256-rwSi9OAyJo7q33aDJQ2DZf3lU48AOLBgo2Nc+ld+ldc=",
-  "style.css": "sha256-bRVAKPHGmhiXe3LQqrsA2uwGHcyvS2+naq5tfu9Nd24="
+  "style.css": "sha256-F76KddWWPf0AKnhyt9Qc3qQ4agGdmNzXtyOHcKTeLnQ="
 }; // address: checksum, so that a half-updated copy is never kept
 const here = (path) => new URL(path, self.registration.scope).href;
 

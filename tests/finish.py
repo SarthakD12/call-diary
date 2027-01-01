@@ -212,6 +212,32 @@ def t_call_again_not_offered(p):
     start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); pick(p, 'Did not pick'); save(p)
     tap(p, '#change'); check('A not when a saved answer is corrected', has(p, '.result') and not has(p, '#callagain'), text(p))
 
+# A closed one and a wrong number keep their page: every number, each with its buttons.
+def closed_page(p, gid='S1'): reopen(p); tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '#closed') if not p.locator(f'.row:has-text("Test {gid}")').count() else None; tap(p, f'.row:has-text("Test {gid}")')
+def r_closed_keeps_numbers(p):
+    kept = dict(fixes.GIRLS)
+    fixes.GIRLS.clear(); fixes.GIRLS['Shaadi.com'] = [{'id': 'S1', 'contact': num(1) + ', ' + num(2)}, {'id': 'S2', 'contact': num(3)}]
+    try:
+        real(p); call_s1(p); pick(p, 'Not interested'); save(p); wait(p, 1500); closed_page(p)
+        check('C closed: both numbers, each with Call and WhatsApp', p.locator('.number').count() == 2 and p.locator('.number a.act-btn').count() == 4 and has(p, '.number.dim') and has(p, '.stands'), text(p))
+        n = len(links(p)); fixes.SENT.clear(); tap(p, '.number >> nth=0 >> a >> nth=0', 2000)
+        check('C closed: the tracker is asked and the call goes', 'check' in fixes.SENT and links(p)[n:] == ['tel:+91' + num(1)] and has(p, '.result'), str(fixes.SENT) + str(links(p)) + text(p))
+        check('C closed: Call again there too', has(p, '#callagain'), text(p))
+        pick(p, 'Share biodata'); save(p); wait(p, 1500); reopen(p)
+        check('C closed: the answer does not open her again or owe the biodata', not has(p, 'a.send'), title(p))
+        closed_page(p); n = len(links(p)); tap(p, '.number >> nth=1 >> a >> nth=1', 2000)
+        check('C closed: WhatsApp goes too', links(p)[n:] == ['https://wa.me/91' + num(2)], str(links(p)))
+        real(p); tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '.row:has-text("Test S1")'); tap(p, '.number >> nth=0 >> a >> nth=0', 2000); pick(p, 'Wrong number'); save(p); wait(p, 1500); closed_page(p)
+        wrong = p.locator('.number').filter(has_text='Wrong number')
+        check('C wrong number: still shown, greyed and named', p.locator('.number').count() == 2 and wrong.count() == 1 and 'गलत नंबर' in wrong.inner_text() and 'dim' in wrong.get_attribute('class') and wrong.locator('a.act-btn').count() == 2, text(p))
+        check('C the good one is not greyed, and comes first', 'dim' not in p.locator('.number >> nth=0').get_attribute('class'), text(p))
+        n = len(links(p)); wrong.locator('a >> nth=0').click(); wait(p, 2000)
+        check('C wrong number: a tap still rings it', links(p)[n:] == ['tel:+91' + num(1)] and has(p, '#callagain'), str(links(p)) + text(p))
+        pick(p, 'Share biodata'); save(p); wait(p, 1500)
+        check('C the biodata is not offered to the wrong number', num(1)[5:] not in ' '.join(p.locator('a.send').all_inner_texts()) and p.locator('a.send').count() >= 1, text(p))
+    finally:
+        fixes.GIRLS.clear(); fixes.GIRLS.update(kept)
+
 if __name__ == '__main__':
     only = sys.argv[2:]
     with sync_playwright() as p:
