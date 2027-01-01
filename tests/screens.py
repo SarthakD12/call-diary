@@ -2,7 +2,7 @@
 import functools, http.server, os, sys, threading, pathlib
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SHOTS = pathlib.Path(os.environ.get('SHOTS', '/tmp/v8-shots')); SHOTS.mkdir(parents=True, exist_ok=True)
+SHOTS = pathlib.Path(os.environ.get('SHOTS', '/tmp/v9-shots')); SHOTS.mkdir(parents=True, exist_ok=True)
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -124,12 +124,12 @@ with sync_playwright() as p:
     page.locator('.result').filter(has_text='Interested').last.click(); wait(page); save(page); check('interested saved', page.locator('.well').count() == 1, text(page))
 
     # 9 Someone called
-    start(page); answer_all(page); tap(page, '#someone'); shot(page, '19-someone')
+    start(page); answer_all(page); tap(page, '#someone'); shot(page, '19-someone'); check('asks normal or WhatsApp first', page.locator('#kind-phone').count() == 1 and page.locator('#kind-wa').count() == 1, text(page)); tap(page, '#kind-phone')
     check('calls list without outgoing', page.locator('.recent').count() == 3, str(page.locator('.recent').count()))
     tap(page, '.recent >> nth=0'); check('match shown', 'Divya' in text(page), text(page)); shot(page, '20-match')
     tap(page, '.yesher'); pick(page, 'Call back later'); tap(page, '.stick button'); when(page, 'I will call')
     home(page); tap(page, '.tile:has-text("Maangal")'); tap(page, '#closed'); check('closed stays closed', 'They are not interested' in page.locator('.row:has-text("Divya")').inner_text(), text(page))
-    start(page); answer_all(page); tap(page, '#someone'); tap(page, '.recent >> nth=2'); check('unknown number: tell the son', page.locator('#report').count() == 1, text(page))
+    start(page); answer_all(page); tap(page, '#someone'); tap(page, '#kind-phone'); tap(page, '.recent >> nth=2'); check('unknown number: tell the son', page.locator('#report').count() == 1, text(page))
     page.fill('#report', 'sample note'); tap(page, '#tell'); check('report sent', 'Sent to your son' in text(page), text(page)); shot(page, '21-told')
 
     # 10 Offline: the answer stays on the phone

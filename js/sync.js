@@ -152,7 +152,7 @@ function arrived(item, r) {
     data.girls = data.girls.map((g) => girl && keyOf(g.site, g.id) === key ? girl : known ? g : { ...g, history: apply(g.history, item, g) });
     if (r.held) data.held = r.held;
     if (d.event?.t === 'release') data.held = (data.held || []).filter((x) => keyOf(x.site, x.id) !== key);
-    if (d.event?.t === 'owner' && ['withdraw', 'restore'].includes(d.event.act)) setTimeout(() => refresh().then(() => say('changed')), 0); // whom the lists hold has changed
+    if (d.event?.t === 'owner' && ['withdraw', 'restore', 'notsame'].includes(d.event.act)) setTimeout(() => refresh().then(() => say('changed')), 0); // whom the lists hold has changed
     if (d.event?.t === 'reward') data.settings = { ...data.settings, goal: d.event.act === 'On' };
     if (call && !known) data.savedCalls = [...saved, d.callId];
     if (r.progress) { data.progress = readProgress(r.progress); data.progressAt = now(); }

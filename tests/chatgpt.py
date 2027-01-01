@@ -123,10 +123,10 @@ def c_t31_upgrade(p):
         reopen(p); check('T31 the confirmed send is not asked again', 'Send the biodata' not in text(p), text(p))
     finally: Server.translate_path = keep
 def c_t32_last_four(p):
-    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#lastfour'); keys(p, '0012'); tap(p, '.row.found'); tap(p, '.yesher'); pick(p, 'Share biodata'); save(p)
+    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#byname'); tap(p, '#lastfour'); keys(p, '0012'); tap(p, '.row.found'); tap(p, '.yesher'); pick(p, 'Share biodata'); save(p)
     check('T32 the closed profile stays closed and the son is told', 'Your son is told' in text(p) and 'Send the biodata' not in title(p), text(p))
 def c_t33_voice(p):
-    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#notlisted'); tap(p, '#mic', 500)
+    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#byname'); tap(p, '#notlisted'); tap(p, '#mic', 500)
     check('T33 report form shows it is listening', has(p, '#mic.on') and p.locator('#tell').is_disabled(), p.locator('#mic').inner_text())
     p.evaluate("()=>{const e=window.__ear;e.onresult({results:[[{transcript:'call from an aunt'}]]})}"); tap(p, '#mic', 700)
     check('T33 stopped, words kept, Send ready', not has(p, '#mic.on') and p.locator('#report').input_value() == 'call from an aunt' and p.locator('#tell').is_enabled(), text(p))

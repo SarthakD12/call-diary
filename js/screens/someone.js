@@ -72,7 +72,7 @@ export function show(app) {
     h('button.btn.small.line-dark', { id: 'notlisted', onclick: () => app.go('someone', { telling: true }) }, both(W.notListed))
   ];
   return [
-    top(app.home, W.who),
+    top(app.home, W.whoRang),
     h('h1.t28', null, both(W.whereCalled)),
     h('button.btn.green.big2', { id: 'kind-phone', onclick: () => app.whereCalled('phone') }, both(W.normalCall)),
     h('button.btn.line.big2', { id: 'kind-wa', onclick: () => app.whereCalled('wa') }, both(W.waCall)),

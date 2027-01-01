@@ -36,7 +36,7 @@ export function show(app) {
     const girls = w.all.filter((g) => g.alerts.length || g.stage === 'send');
     body = girls.length ? girls.map((g) => card(g, g.alerts.length ? g.alerts.map((a) => h('div.t18.bold', null, ALERT[a] || a)) : h('div.t18', null, 'Biodata due now; Mom cannot go on until it is sent'), g.state.pending && h('div.t18', null, 'The family said: ' + g.state.pending.kind), actions(app, g))) : none('Nothing needs you.');
   } else if (tab === 'held') {
-    const going = new Set(app.waiting().filter((x) => x.data.event?.t === 'release').map((x) => x.data.site + x.data.girlId)), held = data.held.filter((x) => !going.has(x.site + x.id));
+    const going = new Set(app.waiting().filter((x) => x.data.event?.t === 'release' || x.data.event?.act === 'notsame').map((x) => x.data.site + x.data.girlId)), held = data.held.filter((x) => !going.has(x.site + x.id));
     body = held.length ? held.map((x) => card(x, h('div.t18.bold', null, WHY[x.why] || x.why), h('div.t18', null, 'Profile made by: ' + (x.madeBy || 'blank')),
       x.like && h('div.t18.line', null, `Like ${x.like.name}, ${x.like.site}. Same: ${x.like.match.join(', ')}. Nothing is merged or deleted.`),
       x.like && h('button.btn.small.green.notsame', { onclick: () => app.notSame(x) }, 'Different girls: show her to Mom'),

@@ -488,7 +488,7 @@ function ownerHeld(x, act, sure) {
   sync.send('event', newId(), { site: x.site, girlId: x.id, event: { t: 'owner', act } }); draw();
 }
 /** "These two are different girls": she is no longer held for looking like that one. */
-function notSame(x) { sync.send('event', newId(), { site: x.site, girlId: x.id, event: { t: 'owner', act: 'notsame', other: { site: x.like.site, id: x.like.id } } }); if (state.data) state.data.held = state.data.held.filter((y) => y !== x && !(y.site === x.site && y.id === x.id)); draw(); sync.pump().then(sync.refresh).then(() => soon()); }
+function notSame(x) { sync.send('event', newId(), { site: x.site, girlId: x.id, event: { t: 'owner', act: 'notsame', other: { site: x.like.site, id: x.like.id } } }); draw(); }
 function release(x) { sync.send('event', newId(), { site: x.site, girlId: x.id, event: { t: 'release' } }); draw(); sync.pump().then(sync.refresh).then(() => soon()); }
 function toggleReward() { const on = !data().settings.goal; sync.send('event', newId(), { site: '', girlId: '', event: { t: 'reward', act: on ? 'On' : 'Off' } }); if (state.data) state.data.settings = { ...state.data.settings, goal: on }; draw(); }
 

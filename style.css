@@ -233,3 +233,4 @@ a.big-act{display:block;flex:1 0 100%;text-align:center;border-radius:var(--roun
 
 /* Waiting for the helper before a biodata send */
 a.btn.waiting{background:var(--off);border-color:var(--off);color:var(--off-ink)}
+.white-box>.btn+.btn{margin-top:8px}

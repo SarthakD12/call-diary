@@ -89,16 +89,19 @@ SEAL = """async (dial) => { const k = Object.keys(localStorage).find((x) => x.en
   return b(new Uint8Array([...iv, ...new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(dial)))])); }"""
 def back(p, blob): p.evaluate("b=>{location.hash='r='+b}", blob); wait(p)
 def t_phone_list(p):
-    start(p); answer_all(p); tap(p, '#someone'); check('C1 no phone-list button until the companion says it is there', not has(p, '#phonelist'), text(p))
-    p.evaluate("location.hash='companion=1'"); wait(p); tap(p, '.homeicon') if has(p, '.homeicon') else tap(p, '.back'); tap(p, '#someone')
+    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#kind-phone'); check('C1 no phone-list button until the companion says it is there', not has(p, '#phonelist'), text(p))
+    p.evaluate("location.hash='companion=1'"); wait(p); tap(p, '.homeicon'); tap(p, '#someone'); tap(p, '#kind-phone')
     check('C1 then the button is there', has(p, '#phonelist') and '#' not in p.url, p.url + text(p))
     tap(p, '#phonelist'); blob = p.evaluate(SEAL, '+910000000012'); check('C2 a one-time key is kept', bool(blob))
     back(p, blob); check('C2 the match is shown and the address is cleared', 'Divya' in text(p) and has(p, '.yesher') and '#' not in p.url, p.url + text(p))
     tap(p, '.back'); back(p, blob); check('C3 the same return cannot be used twice', not has(p, '.yesher'), text(p))
     tap(p, '#phonelist'); blob = p.evaluate(SEAL, '+919999999999'); back(p, blob)
     check('C4 a number nobody has: tell the son, the number is not kept', has(p, '#report') and '99999' not in p.evaluate('JSON.stringify(localStorage)'), text(p))
-    p.goto(p.url.split('#')[0] + '#nocompanion=1'); p.wait_for_selector('#app h1'); wait(p); tap(p, '.back')
-    check('C5 not installed: the button goes, the list of names stays', not has(p, '#phonelist') and has(p, '#byname'), text(p))
+    p.goto(p.url.split('#')[0] + '#nocompanion=1'); p.wait_for_selector('#app h1'); wait(p)
+    for _ in range(3):
+        if not has(p, '#someone'): tap(p, '.back')
+    tap(p, '#someone'); tap(p, '#kind-phone')
+    check('C5 not installed: the button goes, the list of names stays', not has(p, '#phonelist') and has(p, '#notinlist'), text(p))
 def to_ready(p):
     to_send(p); FORCE[0] = {'ok': False, 'code': 'BUSY', 'retry': True}; tap(p, 'a.send', 1500); FORCE[0] = None; wait(p, 7000)
 def t_busy_send_checks_again(p):
@@ -108,9 +111,9 @@ def t_busy_send_ready_ends(p):
     to_ready(p); check('B5 ready', has(p, '#ready'), text(p)); FORCE[0] = {'ok': False, 'code': 'BUSY', 'retry': True}; wait(p, 62000)
     check('B5 after a minute it no longer says ready', not has(p, '#ready') and has(p, '#holding'), text(p))
 def paired(p):
-    start(p); answer_all(p); p.evaluate("location.hash='companion=1'"); wait(p); tap(p, '#someone'); tap(p, '#phonelist')
+    start(p); answer_all(p); p.evaluate("location.hash='companion=1'"); wait(p); tap(p, '#someone'); tap(p, '#kind-phone')
 def t_phone_waits_for_biodata(p):
-    paired(p); blob = p.evaluate(SEAL, '+910000000012'); tap(p, '.back'); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); pick(p, 'Share biodata'); save(p)
+    paired(p); blob = p.evaluate(SEAL, '+910000000012'); tap(p, '.homeicon'); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); pick(p, 'Share biodata'); save(p)
     back(p, blob); check('C6 a biodata that is owed comes first', has(p, 'a.send') and not has(p, '.yesher'), text(p))
     fixes.sent(p); tap(p, '.homeicon' if has(p, '.homeicon') else '#next'); wait(p)
     check('C6 then the number she tapped is shown, not lost', has(p, '.yesher') and 'Divya' in text(p), text(p))

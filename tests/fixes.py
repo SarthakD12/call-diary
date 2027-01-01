@@ -1,11 +1,11 @@
 # One check for each screen bug the QA passes found. The demo app, and the real app over the real helper code on made-up data.
 # Nothing leaves this machine: fetch() to the helper is turned to this server (also "keepalive" requests, which Playwright
 # routing does not always catch), and every other outside address is blocked and fails the run.
-# Usage: python3 tests/fixes.py [folder of the helper, default ../helper-v8]
+# Usage: python3 tests/fixes.py [folder of the helper, default ../helper-v9]
 import functools, http.server, json, os, pathlib, subprocess, sys, threading, time
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HELPER_DIR = sys.argv[1] if len(sys.argv) > 1 else str(ROOT.parent / 'helper-v8')
+HELPER_DIR = sys.argv[1] if len(sys.argv) > 1 else str(ROOT.parent / 'helper-v9')
 ADDRESS = 'https://script.google.com/macros/s/TEST/exec'
 CONFIG = "window.CALL_DIARY={clientId:'test.apps.googleusercontent.com',helper:'%s'};" % ADDRESS
 node = subprocess.Popen(['node', str(ROOT / 'tests' / 'bridge.mjs'), HELPER_DIR], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -95,10 +95,10 @@ def t_change_after_send(p):
     check('change after send asks first', has(p, '#confirmyes'), text(p)); yes(p)
     start_text = text(p); check('changed', 'Not interested' in start_text, start_text)
 def t_someone_reset(p):
-    start(p); answer_all(p); tap(p, '#someone'); tap(p, '.recent >> nth=0'); p.go_back(); wait(p)
+    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#kind-phone'); tap(p, '.recent >> nth=0'); p.go_back(); wait(p)
     check('phone back from the match goes to the call list', has(p, '.recent'), text(p))
-    tap(p, '.recent >> nth=0'); tap(p, '.back'); reopen(p); tap(p, '#someone'); check('no stale person', has(p, '.recent'), text(p))
-    tap(p, '.recent >> nth=0'); tap(p, '.back'); tap(p, '.back'); tap(p, '#someone'); check('no stale person after Back', has(p, '.recent'), text(p))
+    tap(p, '.recent >> nth=0'); tap(p, '.back'); reopen(p); tap(p, '#someone'); tap(p, '#kind-phone'); check('no stale person', has(p, '.recent'), text(p))
+    tap(p, '.recent >> nth=0'); tap(p, '.back'); tap(p, '.back'); tap(p, '.back'); tap(p, '#someone'); tap(p, '#kind-phone'); check('no stale person after Back', has(p, '.recent'), text(p))
 def t_quick_correction(p):
     start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); pick(p, 'Not interested', 450); pick(p, 'Share biodata')
     check('a quick correction counts', 'Share biodata' in p.locator('.result.on').inner_text(), p.locator('.result.on').inner_text())
@@ -142,10 +142,10 @@ def t_last_called_first(p):
     start(p); answer_all(p); girl(p, 'Tara', 'Uttaranchal'); tap(p, 'a.call'); pick(p, 'Did not pick'); save(p); tap(p, '#next'); tap(p, 'a.call'); pick(p, 'Share biodata'); save(p)
     first = p.locator('a.send').first.inner_text(); check('the number that asked for it is first', '00000 00010' in first, first)
 def t_closed_told(p):
-    start(p); answer_all(p); tap(p, '#someone'); tap(p, '.recent >> nth=0'); tap(p, '.yesher'); pick(p, 'Share biodata'); save(p)
+    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#kind-phone'); tap(p, '.recent >> nth=0'); tap(p, '.yesher'); pick(p, 'Share biodata'); save(p)
     check('closed profile: her son is told', 'Your son is told' in text(p), text(p))
 def t_last_four(p):
-    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#lastfour'); keys(p, '0012')
+    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#byname'); tap(p, '#lastfour'); keys(p, '0012')
     check('find by last 4 digits', 'Divya' in text(p), text(p))
 def t_owner_no_questions(p):
     start(p, '&owner'); check('owner goes straight to Home', has(p, '#owner'), title(p))
