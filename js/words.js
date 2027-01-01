@@ -133,6 +133,8 @@ export const W = {
   holdOffline: ['इंटरनेट नहीं है। इंटरनेट आते ही जाँच अपने आप होगी। कुछ नहीं खोया है।', 'No internet. It is checked by itself when the internet is back. Nothing is lost.'],
   holdAgain: ['अभी जवाब नहीं आया। अपने आप फिर जाँच हो रही है। कुछ नहीं खोया है।', 'No answer yet. It tries again by itself. Nothing is lost.'],
   holdReady: ['जाँच हो गई। अब हरा बटन फिर दबाएँ।', 'Checked. Now tap the green button again.'],
+  finishFirst: 'पहले इस पन्ने का काम पूरा करें।\nFinish this page first.',
+  closedCall: ['यह बंद हो चुकी है। आपका जवाब लिखा जाएगा और बेटे को बताया जाएगा। आगे वही तय करेगा।', 'This one is closed. Your answer is written down and your son is told. He decides what next.'],
   blocked: 'यह प्रोफ़ाइल अभी रोकी गई है, कॉल न करें।\nThis profile is held back now. Do not call.',
   numberNoWa: ['इस नंबर पर WhatsApp नहीं है। दूसरा नंबर पूछिए।', 'This number has no WhatsApp. Ask for another number.'],
   numberWrong: ['यह नंबर गलत निकला था। दूसरा नंबर पूछिए।', 'This number was wrong. Ask for another number.'],
