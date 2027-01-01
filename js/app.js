@@ -1,6 +1,7 @@
 // The flow: which screen comes when, and what the buttons do. Screens only show; they call the functions of "app" below.
 import * as store from './store.js';
 import * as sync from './sync.js';
+import * as photos from './photos.js';
 import { now, isTooOld, isSetUp, ask } from './helper.js';
 import { readReply, resultOf } from './reply.js';
 import { look, keyOf, dayChoices, moreDays, missing, facts, contactsOf } from './rules.js';
@@ -72,7 +73,7 @@ export const app = {
   get phoneList() { return parts.calllog?.installed() ? parts.calllog : null; },
   get calls() { if (calls === null) { calls = undefined; recentCalls().then((x) => { calls = x; if (S.screen === 'someone') draw(); }); } return calls === undefined ? null : calls; },
   inDays: (n) => addDays(dayIST(now()), n),
-  photoOf: () => '',
+  photoOf: (g) => photos.of(g),
   allowNo: () => { store.putShared('allowAsked', true); app.home(); },
   allowYes: () => { store.putShared('allowAsked', true); parts.calllog?.openSetup(); app.home(); },
   get waList() { return parts.calllog?.version?.() === 2 ? parts.calllog : null; },
@@ -198,6 +199,7 @@ function broken() {
 }
 function build() {
   app.world = world();
+  if (state.session && !state.ended && S.screen) void photos.want(app.world.all, ask, () => soon()); // what is missing comes by itself
   if (S.screen && !WHILE_OWED.includes(S.screen) && !(S.screen === 'owner' && data().role === 'owner') && app.owed()) { S.screen = 'send'; S.call = ''; } // the owner's view stays open to him
   if (S.screen === 'send' && app.owed()) S.key = app.owed().key;
   try { return h('div.page', null, screens[S.screen](app)); } catch (e) { problem('screen ' + S.screen, e); return h('div.page', null, broken()); }

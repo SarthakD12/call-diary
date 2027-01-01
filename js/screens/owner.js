@@ -3,7 +3,7 @@ import { h, both } from '../dom.js';
 import { since } from '../rules.js';
 import { stamp } from '../time.js';
 import { said } from '../words.js';
-import { backButton } from './shared.js';
+import { backButton, avatar } from './shared.js';
 
 const WHY = { self_made: 'Profile made by herself: never goes to Mom', maker_unknown: '"Profile made by" is blank or unclear: fill it in the tracker', duplicate: 'Same number as a profile on another site',
   not_released: 'Not released yet', no_number: 'No usable number yet', withdrawn: 'Removed', site_off: 'Site is Off', not_listed: 'Diary is not Yes' };
@@ -24,7 +24,7 @@ function actions(app, g) {
     s.stage !== 'withdrawn' && act('Remove from Mom\'s list', 'withdraw')
   ];
 }
-const card = (g, ...more) => h('div.white-box', null, h('b', null, g.name), h('div.t18', null, g.site), ...more);
+const card = (g, ...more) => h('div.white-box', null, h('div.head', null, g.key && avatar(g), h('b', null, g.name)), h('div.t18', null, g.site), ...more);
 
 export function show(app) {
   const S = app.S, w = app.world, tab = S.tab || 'needs', data = app.data;
@@ -47,7 +47,7 @@ export function show(app) {
     const line = (e) => e.t === 'call' ? `${e.who === 'they' ? 'They called' : 'Called'}${numberOf(e) ? ' ' + numberOf(e) : ''}: ${said(data, e.result)}${e.date ? ' (' + e.date + ' ' + e.clock + ')' : ''}${e.remark ? '. ' + e.remark : ''}`
       : LINE[e.t] + (['sent', 'noWa', 'number'].includes(e.t) && numberOf(e) ? ': ' + numberOf(e) : '') + (e.was ? ' (was: ' + said(data, e.was) + ')' : '') + (e.act ? ': ' + e.act + (e.to ? ' ' + e.to : '') : '');
     body = g ? [card(g, h('div.t18.bold', null, g.stage.replaceAll('_', ' ')), g.history.slice().sort((a, z) => a.at - z.at).map((e) => h('div.t18.line', null, stamp(e.at).slice(0, 16) + '  ' + line(e)))), actions(app, g)]
-      : w.everyone.map((x) => h('button.row.pick', { onclick: () => app.go('owner', { tab: 'history', key: x.key }) }, h('div.grow', null, x.name + ', ' + x.site), h('div.t18', null, x.stage.replaceAll('_', ' '))));
+      : w.everyone.map((x) => h('button.row.pick', { onclick: () => app.go('owner', { tab: 'history', key: x.key }) }, avatar(x), h('div.grow', null, x.name + ', ' + x.site), h('div.t18', null, x.stage.replaceAll('_', ' '))));
   } else {
     const s = since(w), list = (title, girls) => card({ name: `${title}: ${girls.length}`, site: '' }, girls.map((g) => h('div.t18', null, g.name + ', ' + g.site)));
     body = [list('Interested', s.interested), list('Biodata sent', s.sent), list('Called', s.called), list('Waiting for you', s.needs), list('Closed', s.closed),

@@ -2,12 +2,16 @@
 import { h, icon, slash } from '../dom.js';
 import { W, inWords } from '../words.js';
 import { typed } from '../rules.js';
+import * as photos from '../photos.js';
 
 const round = (cls, pic, words, onclick, id) => h('button.' + cls, { id, onclick, 'aria-label': slash(words) }, icon(pic, 26));
 export const backButton = (onclick) => round('back', 'back', W.back, onclick);
 export const homeButton = (app) => round('homeicon', 'home', W.goHome, app.home);
 export const topBar = (back, middle, home) => h('div.top', null, back, h('div.grow', null, middle), home);
-export const avatar = (g) => h('div.av', { 'aria-hidden': 'true' }, [...g.name][0]);
+export function avatar(g, big) {
+  const src = photos.of(g), cls = big ? 'big' : '';
+  return src ? h('img.av.ph', { class: cls, src, alt: '' }) : h('div.av', { class: cls, 'aria-hidden': 'true' }, [...g.name][0]);
+}
 export const amberBox = (words, big = 't20') => h('div.amber-box', { class: big }, h('b', null, words[0]), h('div.t18', null, words[1]));
 
 /** Where she stands, or with past the last thing that happened: one quiet line. A closed one is in a tinted box. */
@@ -38,7 +42,7 @@ export function about(app, g, number) {
     !g.gone && h('button.openher', { id: 'peek', 'aria-expanded': String(open), 'aria-label': slash(open ? W.closeProfile : W.seeProfile), onclick: () => { app.S.peek = open ? '' : g.key; app.draw(); } }, icon(open ? 'back' : 'open', 24))),
     open && !g.gone && profile(app, g)];
 }
-export const nameLine = (g) => h('h1.t29', null, g.name);
+export const nameLine = (g) => h('div.head', null, avatar(g, true), h('h1.t29', null, g.name));
 const factsOf = (g) => FACTS.map(([k, get]) => [W.facts[k], get(g)]).filter(([, v]) => v);
 const madeLine = (g) => g.madeByHerself ? W.madeByHerself : /parent|father|mother|guardian/i.test(g.madeBy) ? W.madeByParents : g.madeBy && W.madeBy(g.madeBy);
 /** The same profile for the card that the companion draws over the call screen. */

@@ -1,6 +1,7 @@
 // Saving and trying again. Whatever she enters is written on the phone first and leaves it only when the helper says "ok".
 // Also keeps the last lists, and the calls that are still open on "What happened?".
 import * as store from './store.js';
+import * as photos from './photos.js';
 import { ask, now, setSession, whyNoAnswer, patience } from './helper.js';
 import { readReply, readGirl, readProgress } from './reply.js';
 import { keyOf, apply } from './rules.js';
@@ -211,6 +212,7 @@ export async function signOut() {
   const key = await finger(state.session), r = await ask('signOut', {}, 10000), left = store.getShared('ends', []);
   clearTimeout(timer); state.session = ''; state.ended = true; setSession(''); state.data = null;
   store.clearAll();
+  await photos.clear();
   if (key && !r.ok && r.code !== 'SIGN_IN') left.push(key); // no internet: the session ends at the helper later
   if (left.length) store.putShared('ends', left.slice(-10));
 }

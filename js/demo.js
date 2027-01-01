@@ -2,6 +2,7 @@
 // It stands in for the helper and for the phone's call list. No sign-in and no internet.
 // "?demo&start=send" begins with one biodata owed; "&owner" shows the owner's view.
 import * as store from './store.js';
+import * as photos from './photos.js';
 import { useDemo } from './helper.js';
 import { useCalls, useWaCalls } from './calls.js';
 import { apply } from './rules.js';
@@ -15,6 +16,9 @@ const num = (n) => { const d = '000000000' + String(n).padStart(1, '0'), show = 
 const person = (site, id, name, age, city, phones, history = [], more = {}) => ({ site, id, name, age, city, height: '5 ft 4 in', community: 'Brahmin - Garhwali', education: 'MBA - Institute name\nB.Tech - College name', job: 'Manager at Company name\n21-30 LPA', fatherJob: 'Govt officer (retired)', motherJob: 'Homemaker', siblings: '1 younger brother (studying)', nativePlace: 'Tehri Garhwal', gotra: 'Bhardwaj', manglik: 'No', madeBy: 'Parents', status: 'She accepted our request', momCalls: [],
   numbers: phones.map(num), history, ...more });
 
+/** A drawn stand-in for a photo. Some samples have none, so that the first letter is seen too. */
+const drawn = (bg, fg) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="${bg}"/><circle cx="40" cy="32" r="16" fill="${fg}"/><path d="M10 80c2-22 16-30 30-30s28 8 30 30z" fill="${fg}"/><text x="40" y="74" font-size="11" text-anchor="middle" fill="#fff" font-family="sans-serif">SAMPLE</text></svg>`);
+const PHOTOS = { D1: drawn('#cfe8dc', '#197a5c'), D2: drawn('#fde6e1', '#ad3a2a'), D5: drawn('#ffe9dc', '#b8501f'), D6: drawn('#dbe7ff', '#123a80'), D9: drawn('#ffedc2', '#5c3d00'), D10: drawn('#fde6e1', '#7c251a') };
 // Every sample begins at 10 in the morning, so that the goal can be tried at any hour.
 const MORNING = 10 * HOUR;
 function beginning(real, start) {
@@ -53,8 +57,9 @@ function answer(action, req) {
   const out = { ok: true, api: 1, minApp: 1, serverTime: stamp(t), ahead: db.ahead };
   const change = (what, d, when = t) => { db.girls = db.girls.map((g) => ({ ...g, history: apply(g.history, { what, at: when, data: d }, g) })); };
   const ago = (s) => t - (s > 0 ? s * 1000 : 0);
-  if (action === 'load') {
-    Object.assign(out, { girls: db.girls, progress: db.progress, savedCalls: Object.keys(db.saved), sites: SITES.map((site) => ({ site, count: db.girls.filter((g) => g.site === site).length })),
+  if (action === 'photos') out.photos = req.girls.filter((x) => PHOTOS[x.girlId]).map((x) => ({ site: x.site, girlId: x.girlId, tag: 'sample', data: PHOTOS[x.girlId] }));
+  else if (action === 'load') {
+    Object.assign(out, { girls: db.girls.map((g) => ({ ...g, photo: PHOTOS[g.id] ? 'sample' : '' })), progress: db.progress, savedCalls: Object.keys(db.saved), sites: SITES.map((site) => ({ site, count: db.girls.filter((g) => g.site === site).length })),
       messages: Object.fromEntries(SITES.map((site) => [site, { parents: parents(site), herself: herself(site), ready: true, cold: cold(site), coldReady: true, tried: 'I tried calling you but could not reach you.' }])),
       reminderMessage: "Hello Sir/Ma'am, I had shared my son's biodata. Please let us know when you get time.", settings: { features: { goal: db.reward } },
       ...(params.has('owner') ? { role: 'owner', held: db.held, reports: db.reports } : {}) });
@@ -92,6 +97,6 @@ export function start() {
   useWaCalls(async () => { const t = Date.now() + sheet().ahead; return [{ dial: num(12).dial, at: t - 40 * MINUTE, type: 'missed' }, { dial: num(99).dial, at: t - DAY, type: 'in' }]; });
   if (params.has('plain')) return;
   document.body.append(h('div.demo', null, h('b', null, W.demo.name[0], h('span.en', null, W.demo.name[1])),
-    h('button', { id: 'demoAgain', onclick: () => { store.clearAll(); location.reload(); } }, W.demo.again),
+    h('button', { id: 'demoAgain', onclick: async () => { store.clearAll(); await photos.clear(); location.reload(); } }, W.demo.again),
     h('button', { id: 'demoLater', onclick: () => { const db = sheet(); db.ahead += 3 * HOUR; store.keep('sheet', db); location.reload(); } }, W.demo.later)));
 }
