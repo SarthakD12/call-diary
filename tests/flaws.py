@@ -37,6 +37,10 @@ def t_narrow_words(p):
     girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call')
     body = p.locator('body').inner_text()
     check('the called number is not split over two lines', 'You called 00000\xa000006' in body.replace('\u00a0', '\xa0'), body[-400:])
+def t_abroad_number_whole(p):
+    start(p); answer_all(p)
+    t = p.evaluate("import('./js/screens/after.js').then(m => m.whole('+1 202-555-0143'))")
+    check('an abroad number has no place to break at a space or a hyphen', t == '+1\xa0202\u2011555\u20110143', repr(t))
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for t in [v for k, v in list(globals().items()) if k.startswith('t_')]:

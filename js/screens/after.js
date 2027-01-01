@@ -6,6 +6,9 @@ import { safely } from '../problems.js';
 import { callLink, chatLink } from '../phone.js';
 import { about } from './shared.js';
 
+/* A number on the page is never split over two lines, at a space or at a hyphen. */
+export const whole = (n) => n.replace(/ /g, '\u00a0').replace(/-/g, '\u2011');
+
 export function show(app) {
   const c = app.call, g = app.girl();
   if (!c) { setTimeout(app.onward, 0); return []; }
@@ -35,7 +38,7 @@ export function show(app) {
     g.todo.type === '' && !c.fixes && h('div.amber-box.t20', { id: 'closedcall' }, h('b', null, W.closedCall[0]), h('div.t18', null, W.closedCall[1])),
     redial && h('a.btn.big.green', { id: 'redial', href: redial, onclick: (e) => app.reach(e, g, app.redialled) }, both(W.redial)),
     again,
-    h('div', null, h('h1.t27', null, W.happened[0], h('div.t20.plain', null, W.happened[1])), h('div.t18.plain', null, old && [h('b.old-call', null, slash(W.oldCall(day, app.world.today))), h('br')], slash(fullDate(old ? day : app.world.today)), h('br'), c.whoCalled === 'they' ? (c.messaged ? W.theyWrote : W.theyCalled) : W.youCalled(c.number.replace(/ /g, '\u00a0') + (note ? ` (${note})` : '')), c.fixes && [h('br'), h('b', null, W.changing)], c.already && [h('br'), h('b', null, W.already)])),
+    h('div', null, h('h1.t27', null, W.happened[0], h('div.t20.plain', null, W.happened[1])), h('div.t18.plain', null, old && [h('b.old-call', null, slash(W.oldCall(day, app.world.today))), h('br')], slash(fullDate(old ? day : app.world.today)), h('br'), c.whoCalled === 'they' ? (c.messaged ? W.theyWrote : W.theyCalled) : W.youCalled(whole(c.number) + (note ? ` (${note})` : '')), c.fixes && [h('br'), h('b', null, W.changing)], c.already && [h('br'), h('b', null, W.already)])),
     h('div.choices', null, known.map((r) => h('button.choice.result', { class: r.result === c.result ? 'on' : '', 'aria-pressed': String(r.result === c.result), onclick: () => { const first = !app.call?.result; app.change({ result: r.result, date: '', clock: '', laterBy: '' }); if (first && !['again', 'wrong'].includes(r.does)) app.showMic(); } }, both(r.hindi ? [r.hindi, r.result] : [r.result, ''])))),
     box, clear, mic,
     h('div', { class: c.result ? 'stick mid' : '' }, go), // once a result is picked, Save stays on the screen

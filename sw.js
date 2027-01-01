@@ -1,7 +1,7 @@
 // Keeps only the app's own files, so that it opens without internet. Tracker details never pass through here:
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
-const NAME = 'call-diary-9-c6d2d7e4';
+const NAME = 'call-diary-9-c43f8c04';
 const FILES = {
   "./": "sha256-beTdyaHV8HzEPUolg2ZBUfg/nfuOdkgHOYS2rDxVA4U=",
   "colours.css": "sha256-R1Ct7Ws/KeuBcnsRbAmp2xRngBY2PTslG2YjcyCx2eg=",
@@ -30,7 +30,7 @@ const FILES = {
   "js/problems.js": "sha256-dPUPUUDrwrDMH3RPYNlCFvuAjymZGw+XmCsZ5I97EvA=",
   "js/reply.js": "sha256-VRaMrChopjEC/VbIxMP+Ehc/DaUeqavRl2s1Xco0zNw=",
   "js/rules.js": "sha256-pgiCMAsCUJ0ulE2WYLeXBgmZoluttl2dHJ67Xo/Syr0=",
-  "js/screens/after.js": "sha256-H/Vaa+r7uoiwCCQX4Z2P/ytP5q0AzrPzhoGhs2U5oFU=",
+  "js/screens/after.js": "sha256-qDJyIB+vMMFXvc+QiJbg5ecFMOm9kS2TIbLsGbfvCWs=",
   "js/screens/allow.js": "sha256-uuXLZ1ZA/uPj4K4mGdS0zvVJDuQQchHO4IKhOjwynoY=",
   "js/screens/confirm.js": "sha256-ZhGrg/iWwp+MZ6JXMl6s+5O3yTjPJM3FIjKYsPLQPfM=",
   "js/screens/dates.js": "sha256-y0jmr8w8K5ZFa3tnTcUtk/DMrSdyzmPFCAh/wc+/Sx4=",
