@@ -30,6 +30,13 @@ def t_closed_after_no_number(p):
 def t_owner_tabs(p):
     start(p, '&owner'); tap(p, '#owner'); h = [b.bounding_box()['height'] for b in p.locator('.tab').all()]
     check('the owner tabs are big enough to tap', h and min(h) >= 44, str(h))
+def t_narrow_words(p):
+    p.set_viewport_size({'width':320,'height':640}); start(p); answer_all(p)
+    t = p.locator('.tile-name', has_text='IITIIM').evaluate("e => [...e.childNodes].map(n => n.nodeName === 'WBR' ? '|' : n.textContent).join('')")
+    check('a narrow phone breaks the long site name between its words', t == 'IITIIM|Shaadi', t)
+    girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call')
+    body = p.locator('body').inner_text()
+    check('the called number is not split over two lines', 'You called 00000\xa000006' in body.replace('\u00a0', '\xa0'), body[-400:])
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for t in [v for k, v in list(globals().items()) if k.startswith('t_')]:

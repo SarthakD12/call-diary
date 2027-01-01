@@ -9,7 +9,7 @@ const chevron = () => h('span.chevron', null, icon('go', 20));
 
 function tile(app, site) {
   const n = app.world.left.filter((g) => g.site === site.site).length, waiting = app.world.later.filter((g) => g.site === site.site).length;
-  return h('button.tile', { onclick: () => app.go('list', { site: site.site }) }, h('span.tile-name', null, site.site.split(/(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => i ? [h('wbr'), part] : part)), n > 0 && h('span.tile-count', null, n), h('span.tile-note', null, W.siteNote(site, n, waiting)), chevron());
+  return h('button.tile', { onclick: () => app.go('list', { site: site.site }) }, h('span.tile-name', null, site.site.split(/(?<=[a-z])(?=[A-Z])|(?=Shaadi)/).filter(Boolean).flatMap((part, i) => i ? [h('wbr'), part] : part)), n > 0 && h('span.tile-count', null, n), h('span.tile-note', null, W.siteNote(site, n, waiting)), chevron());
 }
 
 export function show(app) {
