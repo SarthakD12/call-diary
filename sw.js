@@ -2,13 +2,9 @@
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
 <<<<<<< HEAD
-<<<<<<< HEAD
 const NAME = 'call-diary-9-358c8684';
 =======
 const NAME = 'call-diary-8-26712be9';
->>>>>>> origin/v8-local
-=======
-const NAME = 'call-diary-8-fa47284d';
 >>>>>>> origin/v8-local
 const FILES = {
   "./": "sha256-086veDJQUr9xe3cunyRi7qkP4+PwHK6OE3X9dYWnZzc=",
