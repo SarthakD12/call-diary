@@ -5,20 +5,20 @@ from fixes import wait, tap, has, text, check, context, real, call_s1, pick, sav
 import fixes
 from playwright.sync_api import sync_playwright
 def to_send(p): f.to_send(p)
-def quick(p, sel):
-    p.evaluate('__links.length=0'); p.locator(sel).first.click(); wait(p, 700); return len(f.links(p))
+def quick(p, sel, ms=700):
+    p.evaluate('__links.length=0'); p.locator(sel).first.click(); wait(p, ms); return len(f.links(p))
 def t_send_page_asks_ahead(p):
     real(p); f.slow(p, 6000); call_s1(p); wait(p, 6000); pick(p, 'Share biodata'); save(p); wait(p, 7000)
-    check('T1 a minute-fresh yes: WhatsApp opens on the tap', quick(p, 'a.send') == 1 and has(p, '#yes'), str(f.links(p)) + text(p))
+    check('T1 a minute-fresh yes: WhatsApp opens on one tap, within 3 s', quick(p, 'a.send', 3200) == 1 and has(p, '#yes'), str(f.links(p)) + text(p))
 def t_send_early_tap(p):
     real(p); call_s1(p); pick(p, 'Share biodata'); save(p); wait(p); f.slow(p, 6000); p.reload(); p.wait_for_selector('a.send', timeout=20000); wait(p, 1200)
     check('T2 tapped at once: waits and says so', quick(p, 'a.send') == 0, text(p))
     wait(p, 2500); check('T2 says it is checking', has(p, '#holding'), text(p))
     wait(p, 3500); check('T2 ready after one round trip, not two and a pause', has(p, '#ready'), text(p))
-    check('T2 then the tap opens at once', quick(p, 'a.send') == 1, str(f.links(p)) + text(p))
+    check('T2 then one tap opens it', quick(p, 'a.send', 3200) == 1, str(f.links(p)) + text(p))
 def t_call_at_once(p):
     real(p); f.slow(p, 6000); tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '.row >> nth=0'); wait(p, 7000)
-    check('T3 the call opens on the tap', quick(p, 'a.call') == 1, str(f.links(p)) + text(p))
+    check('T3 the call opens within 3 s', quick(p, 'a.call', 3200) == 1, str(f.links(p)) + text(p))
 def t_call_held_back(p):
     real(p); tap(p, '.tile:has-text("Shaadi.com")'); f.FORCE[0] = {'ok': True, 'eligible': False}; f.slow(p, 6000); tap(p, '.row >> nth=0'); wait(p, 7000)
     quick(p, 'a.call'); wait(p, 3000); n = len(f.links(p)); check('T4 a girl held back is not called although the helper is slow', n == 0, str(f.links(p)) + text(p))
@@ -28,6 +28,13 @@ def t_send_held_back(p):
 def t_open_shows_kept_lists(p):
     real(p); f.slow(p, 7000); import time; a = time.time(); p.reload(); p.wait_for_selector('.tile', timeout=20000); took = time.time() - a
     check('T6 reopened with kept lists: Home without waiting 4 s for the helper', took < 2, f'{took:.1f} s')
+def t_fresh_no_beats_kept_yes(p):
+    real(p); f.slow(p, 3000); tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '.row >> nth=0'); wait(p, 5000)
+    f.FORCE[0] = {'ok': True, 'eligible': False}; f.slow(p, 200)
+    n = quick(p, 'a.call'); check('T7 an old yes does not beat a no that comes in time', n == 0, str(f.links(p)) + text(p))
+def t_quick_no_is_kept(p):
+    real(p); tap(p, '.tile:has-text("Shaadi.com")'); f.FORCE[0] = {'ok': True, 'eligible': False}; tap(p, '.row >> nth=0'); wait(p, 2000)
+    f.slow(p, 9000); quick(p, 'a.call'); wait(p, 3000); check('T8 a no already received holds even if the next check is slow', len(f.links(p)) == 0, str(f.links(p)) + text(p))
 only = sys.argv[2:]
 with sync_playwright() as pw:
     b = pw.chromium.launch()

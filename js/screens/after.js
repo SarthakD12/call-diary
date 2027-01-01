@@ -32,7 +32,7 @@ export function show(app) {
   return [
     about(app, g),
     // Nothing she picks opens a closed matter again: said before she picks, not found out after.
-    g.todo.type === '' && !c.fixes && !c.ask && h('div.amber-box.t20', { id: 'closedcall' }, h('b', null, W.closedCall[0]), h('div.t18', null, W.closedCall[1])),
+    g.todo.type === '' && !c.fixes && h('div.amber-box.t20', { id: 'closedcall' }, h('b', null, W.closedCall[0]), h('div.t18', null, W.closedCall[1])),
     redial && h('a.btn.big.green', { id: 'redial', href: redial, onclick: (e) => app.reach(e, g, app.redialled) }, both(W.redial)),
     again,
     h('div', null, h('h1.t27', null, W.happened[0], h('div.t20.plain', null, W.happened[1])), h('div.t18.plain', null, old && [h('b.old-call', null, slash(W.oldCall(day, app.world.today))), h('br')], slash(fullDate(old ? day : app.world.today)), h('br'), c.whoCalled === 'they' ? (c.messaged ? W.theyWrote : W.theyCalled) : W.youCalled(c.number + (note ? ` (${note})` : '')), c.fixes && [h('br'), h('b', null, W.changing)], c.already && [h('br'), h('b', null, W.already)])),

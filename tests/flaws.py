@@ -1,7 +1,7 @@
 # Flaws found on 2 Jan: offline wording, closed profiles, Back on the locked page. python3 tests/flaws.py [helper folder]
 import sys
-import fixes
-from fixes import wait, tap, text, title, has, answer_all, start, girl, pick, save, check, context
+import finish as f, fixes
+from fixes import real, call_s1, wait, title, tap, text, title, has, answer_all, start, girl, pick, save, check, context
 from playwright.sync_api import sync_playwright
 
 def back(p): p.go_back(); wait(p)
@@ -19,10 +19,18 @@ def t_offline_send(p):
     p.context.set_offline(True); wait(p, 300); tap(p, 'a.send', 4000)
     check('with no internet it says so, not "10 seconds"', 'No internet' in text(p) and '10 seconds' not in text(p), text(p)[-400:])
 
+def t_correcting_a_result(p):
+    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); p.locator('.result').nth(0).click(); p.wait_for_timeout(500); p.locator('.result').nth(1).click(); wait(p)
+    check('a second answer tapped just after the first still counts', p.locator('.result').nth(1).get_attribute('aria-pressed') == 'true', text(p)[:300])
+def t_closed_after_no_number(p):
+    real(p); call_s1(p); pick(p, 'Share biodata'); save(p); tap(p, 'a.send', 4000); tap(p, '#nowa'); tap(p, '#confirmyes'); tap(p, 'a.call', 3500); pick(p, 'No number given'); save(p)
+    if has(p, '#confirmyes'): tap(p, '#confirmyes')
+    wait(p, 2000); p.goto(fixes.BASE); p.wait_for_selector('#app h1'); wait(p, 2000); tap(p, '#next'); tap(p, '.homeicon') if has(p, '.homeicon') else None; tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '#closed'); tap(p, '.row >> nth=0'); tap(p, 'a.call', 3500)
+    check('the closed line shows also when a number was being asked for', has(p, '#closedcall'), text(p)[:300])
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for t in [v for k, v in list(globals().items()) if k.startswith('t_')]:
-        ctx, p = context(b); p.set_default_timeout(8000)
+        real_one = t.__name__ == 't_closed_after_no_number'; ctx, p = context(b, real=real_one); p.set_default_timeout(8000)
         try: t(p)
         except Exception as e: check(t.__name__, False, str(e).split('\n')[0])
         ctx.close()

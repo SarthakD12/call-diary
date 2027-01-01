@@ -120,7 +120,8 @@ let checking = false, holdTimer = 0, aheadTimer = 0;
 const PASSED = MINUTE; // how long an answer counts
 const TAP = 2500, LONG = 30000; // how long a tap waits; how long the request itself may take
 const ACTIVE = ['send'];
-const asks = new Map(); // the latest question about each girl
+const asks = new Map(), said = new Map(); // the question on its way about each girl, and the last clear answer
+const lately = (g, yes) => { const x = said.get(g.key); return !!x && x.yes === yes && (!yes || Date.now() - x.at < PASSED); }; // a "no" stays until a newer "yes"
 async function ask1(g, wait) { return navigator.onLine === false ? { ok: false, code: 'NET', retry: true } : ask('check', { site: g.site, girlId: g.id }, wait); }
 const noAnswer = (r) => !r.ok && r.retry !== false;
 /** Any clear "no" stops it. */
@@ -131,11 +132,11 @@ function question(g) {
   const key = g.key, old = asks.get(key); if (old && !old.r) return old;
   const q = { sent: Date.now(), r: null };
   asks.set(key, q);
-  q.wait = ask1({ site: g.site, id: g.id }, LONG).then((r) => { q.r = r; q.at = Date.now(); q.took = q.at - q.sent; return r; });
+  q.wait = ask1({ site: g.site, id: g.id }, LONG).then((r) => {
+    q.r = r; q.at = Date.now(); if (!noAnswer(r) && !signedOut(r)) said.set(key, { yes: !refused(r), at: q.at }); return r;
+  });
   return q;
 }
-/** An answer that still counts, from a helper so slow that asking again at the tap could not answer in time anyway. */
-function known(g) { const q = asks.get(g.key); return q?.r && !noAnswer(q.r) && !signedOut(q.r) && Date.now() - q.at < PASSED && q.took > TAP ? q.r : null; }
 /** Asked ahead, while she reads: on her page once, on the biodata page again before the answer gets old. */
 function lookAhead(again = 0) {
   clearTimeout(aheadTimer);
@@ -175,19 +176,14 @@ async function reach(event, g, then, mustAnswer) {
   const go = () => { const to = href && forPhone(g, href); then(); if (to) { const a = h('a', { href: to, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); } };
   const held = mustAnswer && S.hold?.key === g.key ? S.hold : null;
   if (held && !held.ready) return tryHold(); // she tapped again while it waits
-  const before = known(g);
-  if (before) {
-    if (refused(before)) return heldBack(from, at);
-    if (mustAnswer) drop_hold();
-    return go();
-  }
-  const fresh = () => !!held && Date.now() - held.at < PASSED; // looked at after the wait, not at the tap
+  // A "yes" under a minute old, for a tap whose own question is not answered in time. Looked at after the wait, not at the tap.
+  const fresh = () => (!!held && Date.now() - held.at < PASSED) || (navigator.onLine !== false && lately(g, true));
   checking = true;
   try {
     const q = question(g);
     let timer; const r = await Promise.race([q.wait, new Promise((ok) => { timer = setTimeout(() => ok({ ok: false, code: 'SLOW', retry: true }), TAP); })]); clearTimeout(timer);
     if (signedOut(r)) return sync.sessionOver();
-    if (refused(r)) return await heldBack(from, at); // a "no" counts even if she has moved on
+    if (refused(r) || (noAnswer(r) && lately(g, false))) return await heldBack(from, at); // a "no" counts even if she has moved on
     // she has moved on meanwhile: what she tapped is not on the screen any more
     if (S.screen !== from || S.key !== at || (from === 'send' && app.owed()?.key !== g.key) || (href && ![...document.querySelectorAll('#app a[href]')].some((x) => x.getAttribute('href') === href))) return;
     if (mustAnswer && noAnswer(r) && !fresh()) return holdFor(g);
@@ -242,12 +238,14 @@ function build() {
   try { return h('div.page', null, screens[S.screen](app)); } catch (e) { problem('screen ' + S.screen, e); return h('div.page', null, broken()); }
 }
 let movedAt = -1e9, shown = '';
-const APPEARS = ['.stick', '#yes'];
+let barAt = -1e9;
 export function draw(moved) {
   const box = $('app'), page = build(), dial = document.activeElement, fields = 'h1,a,button,textarea,input', at = [...box.querySelectorAll(fields)].indexOf(dial);
   shown = page.outerHTML;
   // What appears under her finger on the same screen (the Save bar, "Did you send?") must not take the second tap of a double tap.
-  if (!moved && box.firstElementChild && APPEARS.some((s) => page.querySelector(s) && !box.querySelector(s))) movedAt = performance.now();
+  const came = (s) => !moved && !!box.firstElementChild && !!page.querySelector(s) && !box.querySelector(s);
+  if (came('#yes')) movedAt = performance.now(); // the whole page has changed under her finger
+  if (came('.stick')) barAt = performance.now(); // only the bar is new: another answer can still be tapped
   const old = box.firstElementChild, clock = !moved && old && dial?.type === 'time' ? [...old.children].find((c) => c.contains(dial)) : null;
   if (clock) { // while the phone's clock is open its field must stay on the page, or the clock closes
     const kids = [...page.children], cut = kids.findIndex((k) => k.querySelector('input[type=time]'));
@@ -570,7 +568,7 @@ store.onOther((what, gone) => { // another window of the app on this phone
 // A second tap of a double tap must never dial, save or press anything on the next screen. More taps in a row are the same tap.
 let stoppedAt = -1e9;
 export const still = () => performance.now() - movedAt < STILL || performance.now() - stoppedAt < 500;
-$('app').addEventListener('click', (e) => { hushNote(); if (e.isTrusted && e.detail && still()) { stoppedAt = performance.now(); e.stopPropagation(); e.preventDefault(); } else S.touched = true; }, true);
+$('app').addEventListener('click', (e) => { hushNote(); if (e.isTrusted && e.detail && (still() || (performance.now() - barAt < STILL && e.target.closest('.stick')))) { stoppedAt = performance.now(); e.stopPropagation(); e.preventDefault(); } else S.touched = true; }, true);
 
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
