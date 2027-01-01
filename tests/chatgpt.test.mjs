@@ -1,10 +1,11 @@
 // Test cases proposed by ChatGPT (T1, T2, ...), the parts that need no screen: state engine and helper. Made-up data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { reduce, task, callDay, atIST, addDays, dayIST } from '../js/flow.js';
 
-const HELPER = process.env.HELPER_DIR || fileURLToPath(new URL('../../helper-v9', import.meta.url));
+const HELPER = process.env.HELPER_DIR || ['../../helper-v9', '../../helper'].map((d) => fileURLToPath(new URL(d, import.meta.url))).find((d) => existsSync(d));
 const { world } = await import(pathToFileURL(HELPER + '/tests/harness.mjs'));
 const A = '+910000000001', B = '+910000000002', C = '+910000000003', D = '2030-03-10';
 const one = [{ dial: A, show: 'a' }], two = [{ dial: A, show: 'a' }, { dial: B, show: 'b' }];

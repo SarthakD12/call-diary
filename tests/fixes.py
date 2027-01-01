@@ -5,7 +5,7 @@
 import functools, http.server, json, os, pathlib, subprocess, sys, threading, time
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HELPER_DIR = sys.argv[1] if len(sys.argv) > 1 else str(ROOT.parent / 'helper-v9')
+HELPER_DIR = sys.argv[1] if len(sys.argv) > 1 else str(next(d for d in (ROOT.parent / 'helper-v9', ROOT.parent / 'helper') if d.exists()))
 ADDRESS = 'https://script.google.com/macros/s/TEST/exec'
 CONFIG = "window.CALL_DIARY={clientId:'test.apps.googleusercontent.com',helper:'%s'};" % ADDRESS
 node = subprocess.Popen(['node', str(ROOT / 'tests' / 'bridge.mjs'), HELPER_DIR], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)

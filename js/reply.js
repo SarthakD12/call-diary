@@ -1,6 +1,8 @@
 // Makes the helper's answer to "load" safe to use. Anything unknown is ignored, anything missing gets a sensible value,
 // so an older app works with a newer helper and the other way round.
 export const API = 1; // the version of the answers this app understands
+// Events that are given up when the helper says it cannot read them (an older helper after a rollback).
+export const dropsWhenRefused = (ev) => ['release', 'reward'].includes(ev.t) || (ev.t === 'owner' && ev.act === 'notsame');
 
 // Used until the tracker's own list arrives. "does" says what a result leads to; these five are all the app knows.
 const FIRST_RESULTS = [

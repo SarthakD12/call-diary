@@ -3,7 +3,7 @@
 import * as store from './store.js';
 import * as photos from './photos.js';
 import { ask, now, setSession, whyNoAnswer, patience } from './helper.js';
-import { readReply, readGirl, readProgress } from './reply.js';
+import { readReply, readGirl, readProgress, dropsWhenRefused } from './reply.js';
 import { keyOf, apply } from './rules.js';
 import { msOf, dayOf, stamp } from './time.js';
 
@@ -122,7 +122,7 @@ async function sendItem(item) {
   if (r.ok) { landed++; arrived(item, r); const c = item.what === 'event' ? null : openCall(item.id); if (c && (!c.fixes || item.at >= c.start)) close(item.id); const x = store.get(key); if (x && x.t === item.t && x.n === item.n) store.del(key); return r; } // unless she has changed it again meanwhile
   if (r.code === 'NET' || r.code === 'SLOW' || r.code === 'SIGN_IN') { for (const { late, ...x } of waiting()) if (!late) store.keep('out.' + x.id, { ...x, late: true }); return r; } // the ones behind it wait too
   // An owner's release or switch that is refused is not tried for ever: the next load shows how things stand.
-  if (item.what === 'event' && ['release', 'reward'].includes(d.event.t) && r.code === 'BAD_REQUEST') { store.del(key); return { ...r, dropped: true }; }
+  if (item.what === 'event' && dropsWhenRefused(d.event) && r.code === 'BAD_REQUEST') { store.del(key); return { ...r, dropped: true }; }
   // A call she noted is never thrown away. A note about a call that is no longer in the tracker has nowhere to go.
   const misses = (item.misses || 0) + (r.code === 'NOT_FOUND' ? 1 : 0);
   if (!['saveCall', 'correctCall', 'event'].includes(item.what) && (r.code === 'BAD_REQUEST' || (misses > 3 && item.what !== 'whatsappSent'))) { store.del(key); return { ...r, dropped: true }; }
