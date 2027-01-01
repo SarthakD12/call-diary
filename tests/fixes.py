@@ -173,8 +173,9 @@ def t_voice(p):
 # ---------- The real app over the real helper ----------
 def num(i): return str(9800000000 + i)
 GIRLS = {'Shaadi.com': [{'id': 'S1', 'contact': num(1)}, {'id': 'S2', 'contact': num(2)}]}
+SETTINGS = {}
 def real(p, who='caller'):
-    helper(cmd='reset', girls=GIRLS); WHO[0] = who; SENT.clear(); SHIFT[0] = 0
+    helper(cmd='reset', girls=GIRLS, settings=SETTINGS); WHO[0] = who; SENT.clear(); SHIFT[0] = 0
     p.goto(BASE + 'manifest.json'); p.evaluate("""a=>{localStorage.clear();let n=7;for(const c of a)n=(n*31+c.charCodeAt(0))>>>0;
       localStorage.setItem('callDiary.'+n.toString(36)+'.session',JSON.stringify({who:'abc123abc123',s:'x'.repeat(43)}))}""", ADDRESS)
     p.goto(BASE); p.wait_for_selector('#app h1'); wait(p)

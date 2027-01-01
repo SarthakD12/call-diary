@@ -28,7 +28,7 @@ export function show(app) {
   const here = (list) => list.filter((g) => g.site === name), closed = here(w.finished);
   if (at === 'closed') return [topBar(backButton(() => app.go('list', { site: name })), h('h1.t26', null, W.inSite.closed[0], h('span.en', null, W.inSite.closed[1] + ', ' + name)), homeButton(app)), group('', closed), !closed.length && none];
   const groups = [['ask', here(w.toAsk)], ['call', here(w.left)], ['wait', here([...w.remind, ...w.later])]].filter(([, girls]) => girls.length);
-  return [topBar(backButton(app.home), h('h1.t26', null, name), homeButton(app)), groups.map(([k, girls]) => group(slash(W.inSite[k]), girls)),
+  return [topBar(backButton(app.home), h('h1.t26', null, name), homeButton(app)), groups.map(([k, girls]) => group(slash(W.inSite[k]), girls, k === 'ask' && ((g) => app.go('questions', { site: '', key: g.key })))),
     closed.length > 0 && h('button.btn', { id: 'closed', onclick: () => app.go('list', { site: '@closed:' + name }) }, `${W.inSite.closed[0]} (${closed.length})`, h('span.en', null, W.inSite.closed[1])),
     !groups.length && !closed.length && none];
 }

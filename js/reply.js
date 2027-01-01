@@ -33,7 +33,7 @@ export function readEvent(e) {
 export function readGirl(g) {
   const out = { site: text(g.site), id: text(g.id), madeByHerself: g.madeByHerself === true };
   for (const k of GIRL) out[k] = text(g[k]);
-  out.link = /^https:\/\/[^\s"'<>]+$/i.test(text(g.link)) ? g.link : '';
+  out.link = /^https:\/\/[a-z0-9.-]+(?:[\/?#][^\s"'<>\\]*)?$/i.test(text(g.link)) ? g.link : '';
   out.photo = /^[\w-]{1,64}$/.test(text(g.photo)) ? g.photo : ''; // says only that there is one
   out.momCalls = Array.isArray(g.momCalls) ? g.momCalls.map(text).filter(Boolean) : [];
   out.numbers = list(g.numbers).filter((n) => /^\+\d{8,15}$/.test(n.dial) && /^\d{8,15}$/.test(n.whatsapp))

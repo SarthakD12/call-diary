@@ -6,7 +6,7 @@ import * as photos from '../photos.js';
 
 const round = (cls, pic, words, onclick, id) => h('button.' + cls, { id, onclick, 'aria-label': slash(words) }, icon(pic, 26));
 export const backButton = (onclick) => round('back', 'back', W.back, onclick);
-export const homeButton = (app) => round('homeicon', 'home', W.goHome, app.home);
+export const homeButton = (app, go = app.home) => round('homeicon', 'home', W.goHome, go);
 export const topBar = (back, middle, home) => h('div.top', null, back, h('div.grow', null, middle), home);
 export function avatar(g, big) {
   const src = photos.of(g), cls = big ? 'big' : '';

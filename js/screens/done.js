@@ -15,7 +15,7 @@ function headline(app, g, d, next, was, old) {
   if (next.what === 'number' && was?.result === 'Wrong number') return [ring, W.markedWrong(was.number), W.hasOther];
   if (d.allWrong || g.gone) return [good(), app.goalOn && app.world.goal.reached && !old ? [W.wow] : W.done];
   if (g.stage === 'needs' && !d.toldSon) return [h('div.tick', { 'aria-hidden': 'true' }, '✓'), W.sonTakes];
-  if (g.stage === 'retry' && was?.result === 'Did not pick') return [good(), W.tomorrow, null, s.rounds > 0 && W.tryOf(s.rounds)];
+  if (g.stage === 'retry' && was?.result === 'Did not pick') return [good(), old ? W.done : W.tomorrow, null, s.rounds > 0 && W.tryOf(s.rounds)];
   if (was?.result === 'Call back later' && g.stage === 'will_we') return [good(), W.willRemind];
   if (was?.result === 'Call back later' && g.stage === 'will_they') return [good(), W.willAsk];
   return [good(), app.goalOn && app.world.goal.reached && !old ? [W.wow, W.done[1]] : W.done];
@@ -34,7 +34,7 @@ export function show(app) {
     h('button.btn.small.line-dark', { onclick: () => app.go('done', { done: { ...d, risk: true } }) }, both(W.goOnOpen)));
   const [pic, title, note, line] = headline(app, g, d, next, was, old), calls = next.what === 'number';
   return [
-    next.home && h('div.top', null, h('div.grow'), homeButton(app)),
+    next.home && h('div.top', null, h('div.grow'), homeButton(app, app.stop)),
     h('div.well', null, h('div.space'), pic,
       h('h1.t32', null, title[0], title[1] && h('span.en', null, title[1])),
       about(app, g, d.sentTo || d.was?.number),

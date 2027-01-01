@@ -138,6 +138,28 @@ def t_busy_refusal_after_she_moved(p):
     slow(p, 0); tap(p, '.back'); off(p); tap(p, 'a.send', 1500) if has(p, 'a.send') else None
     check('B8 and the earlier yes is gone', has(p, 'a.send') and not links(p), str(links(p)) + text(p))
 
+def shift(p, ms): fixes.SHIFT[0] = int(ms); p.evaluate(f"localStorage.setItem('test.shift','{int(ms)}')")
+def later_call(p, gid):
+    tap(p, f'.row:has-text("Test {gid}")'); tap(p, 'a.call'); pick(p, 'Call back later'); tap(p, '.stick button'); tap(p, '.choice.when:has-text("They will call")', 200)
+    tap(p, 'h2:has-text("Which day") + .choices button >> nth=1', 200); tap(p, 'h2:has-text("What time") + .choices button >> nth=0', 200); save(p)
+def with_girls(p, who='caller', settings=None):
+    ids = ['S1', 'S2', 'S3']; old, fixes.GIRLS = fixes.GIRLS, {'Shaadi.com': [{'id': i, 'contact': num(n + 1)} for n, i in enumerate(ids)]}
+    fixes.SETTINGS = settings or {}; real(p, who); fixes.GIRLS, fixes.SETTINGS = old, {}
+def t_busy_due_callback_row(p):
+    with_girls(p, 'owner'); tap(p, '.tile:has-text("Shaadi.com")'); later_call(p, 'S2'); shift(p, 3 * 864e5); reopen(p)
+    tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '.row:has-text("Test S2")')
+    check('R2 "Did they call you?" row opens that question', has(p, '.ask .answer.yes'), title(p) + text(p))
+def t_busy_done_home_asks(p):
+    with_girls(p, settings={'Goal and reward': 'Off'}); tap(p, '.tile:has-text("Shaadi.com")'); later_call(p, 'S2'); tap(p, '.homeicon') if has(p, '.homeicon') else reopen(p)
+    call_s1(p); shift(p, 3 * 864e5); reopen(p, False); pick(p, 'Not interested'); save(p)
+    check('R3 set-up: Well done with a Home sign', has(p, '.homeicon') and has(p, '#next'), title(p) + text(p))
+    tap(p, '.homeicon'); check('R3 the Home sign does not skip a due question', has(p, '.ask'), title(p) + text(p))
+def t_busy_midnight_retry(p):
+    now = fixes.now(); day = 864e5; ist = (now + 198e5) % day
+    with_girls(p); shift(p, day - ist - 120e3); reopen(p); tap(p, '#ask') if False else None
+    call_s1(p); pick(p, 'Did not pick'); save(p); check('R4 before midnight: tomorrow', 'tomorrow' in text(p), text(p))
+    shift(p, day - ist + 60e3); reopen(p, False); check('R4 after midnight it does not still say tomorrow', 'tomorrow' not in text(p), title(p) + text(p))
+
 if __name__ == '__main__':
     only = sys.argv[2:]
     with sync_playwright() as p:
