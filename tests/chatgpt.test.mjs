@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { reduce, task, callDay, atIST, addDays, dayIST } from '../js/flow.js';
 
-const HELPER = process.env.HELPER_DIR || fileURLToPath(new URL('../../helper-v8', import.meta.url));
+const HELPER = process.env.HELPER_DIR || fileURLToPath(new URL('../../helper-v9', import.meta.url));
 const { world } = await import(pathToFileURL(HELPER + '/tests/harness.mjs'));
 const A = '+910000000001', B = '+910000000002', C = '+910000000003', D = '2030-03-10';
 const one = [{ dial: A, show: 'a' }], two = [{ dial: A, show: 'a' }, { dial: B, show: 'b' }];
