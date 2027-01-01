@@ -1,7 +1,7 @@
 // Keeps only the app's own files, so that it opens without internet. Tracker details never pass through here:
 // anything that is not in FILES goes straight to the network and is not kept.
 // tools/release.mjs fills in the two lines below. A file changed without a release never reaches an installed app.
-const NAME = 'call-diary-9-d0c6c7bb';
+const NAME = 'call-diary-9-512e1cc5';
 const FILES = {
   "./": "sha256-086veDJQUr9xe3cunyRi7qkP4+PwHK6OE3X9dYWnZzc=",
   "colours.css": "sha256-R1Ct7Ws/KeuBcnsRbAmp2xRngBY2PTslG2YjcyCx2eg=",
@@ -12,7 +12,7 @@ const FILES = {
   "fonts/mukta-latin-700-normal.woff2": "sha256-GQe1vJIsFfTrBUPqAHBMs2Z0W5E2Vt0yZNXm2wPh4nY=",
   "icon-192.png": "sha256-FVzuUpOvp5ptNFmkJmqlIreiMUOltu02pME6itTMu8o=",
   "icon-512.png": "sha256-DQ6BxpfRZDcvIs34XCohGesn+PeIniaotlf8xrnWDFo=",
-  "js/app.js": "sha256-1flMFE/JjdzoddjN2VR3nntFAHV7DVEXVASWLOo1D6Y=",
+  "js/app.js": "sha256-kk/bIBwMmoY8DdtD5I/RuJHRGxwJzOm+pP6SvMMPlOw=",
   "js/calllog.js": "sha256-rBXb/9/Ud0uMj700cFPUrrVPAcONRj1MLmDbXZr/FgY=",
   "js/calls.js": "sha256-sUiI3vr3xXSE9lGImLav1KnFBb7LX0FJ8MMqiJT5mOg=",
   "js/demo.js": "sha256-JhjuzLANI6WbF8ymcFVMQBHh8T3Lvqu8Nvj0xvxDHyQ=",
@@ -30,7 +30,7 @@ const FILES = {
   "js/problems.js": "sha256-dPUPUUDrwrDMH3RPYNlCFvuAjymZGw+XmCsZ5I97EvA=",
   "js/reply.js": "sha256-VRaMrChopjEC/VbIxMP+Ehc/DaUeqavRl2s1Xco0zNw=",
   "js/rules.js": "sha256-pgiCMAsCUJ0ulE2WYLeXBgmZoluttl2dHJ67Xo/Syr0=",
-  "js/screens/after.js": "sha256-Fyp0gxNWQFkfSmC78XIQxLJDyog4wuc8Vf2l/dmzdc8=",
+  "js/screens/after.js": "sha256-hqPhUvur9dymgSWFB3kIvFtnCtoE84b113hDFsyRxuA=",
   "js/screens/allow.js": "sha256-uuXLZ1ZA/uPj4K4mGdS0zvVJDuQQchHO4IKhOjwynoY=",
   "js/screens/confirm.js": "sha256-ZhGrg/iWwp+MZ6JXMl6s+5O3yTjPJM3FIjKYsPLQPfM=",
   "js/screens/dates.js": "sha256-y0jmr8w8K5ZFa3tnTcUtk/DMrSdyzmPFCAh/wc+/Sx4=",
@@ -59,7 +59,7 @@ const FILES = {
   "js/update.js": "sha256-Qaus5k1V/UeonOnJPd8xING7fWGLq4AepHV+pfpXUXA=",
   "js/version.js": "sha256-fBOMo8QcZlZivJxpoHt55HibuFjwhejwk0O931ONrmk=",
   "js/voice.js": "sha256-Svg0MBn9dFJUC1do4w508rUfMmiYXMI/6aXHvR15mxk=",
-  "js/words.js": "sha256-gOsiCgQF9d9rtBpnrp60W8Brx959jE4rMtrVtCaIbts=",
+  "js/words.js": "sha256-Fi4+ZtcsyAadhwKBEhl4Nv9Xruab+m/BKDy7iyrkGjE=",
   "manifest.json": "sha256-rwSi9OAyJo7q33aDJQ2DZf3lU48AOLBgo2Nc+ld+ldc=",
   "style.css": "sha256-bRVAKPHGmhiXe3LQqrsA2uwGHcyvS2+naq5tfu9Nd24="
 }; // address: checksum, so that a half-updated copy is never kept

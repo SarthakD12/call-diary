@@ -80,6 +80,7 @@ export const app = {
     const n = S.redialFor === c.callId && g.numbers.find((x) => x.show === c.number); return n ? callLink(n) : null;
   },
   redialled: () => { S.redialFor = ''; draw(); },
+  callAgain: (g, n, wa) => { app.demoNote(wa ? 'chat' : 'call', n.show); log('Call again', g); },
   allowNo: () => { store.putShared('allowAsked', true); app.home(); },
   allowYes: () => { store.putShared('allowAsked', true); parts.calllog?.openSetup(); app.home(); },
   get waList() { return parts.calllog?.version?.() === 2 ? parts.calllog : null; },

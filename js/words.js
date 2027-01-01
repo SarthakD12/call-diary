@@ -73,7 +73,7 @@ export const W = {
 
   // Lists
   allowTitle: ['कॉल के समय लड़की की प्रोफ़ाइल दिखाएँ?', 'Show her profile during calls?'], allow: ['हाँ, चालू करें', 'Allow'], notNow: ['अभी नहीं', 'Not now'],
-  redial: ['कॉल नहीं लगी? फिर दबाएँ', 'Call did not start? Tap here'], whoRang: ['किसका फ़ोन आया?', 'Who called?'], whereCalled: ['फ़ोन कहाँ आया था?', 'Where did they call?'], normalCall: ['साधारण फ़ोन कॉल', 'Normal call'], waCall: ['WhatsApp कॉल', 'WhatsApp call'],
+  redial: ['कॉल नहीं लगी? फिर दबाएँ', 'Call did not start? Tap here'], callAgainNow: ['फिर से कॉल करें', 'Call again'], waCallAgain: ['फिर से WhatsApp कॉल करें', 'Call again on WhatsApp'], whoRang: ['किसका फ़ोन आया?', 'Who called?'], whereCalled: ['फ़ोन कहाँ आया था?', 'Where did they call?'], normalCall: ['साधारण फ़ोन कॉल', 'Normal call'], waCall: ['WhatsApp कॉल', 'WhatsApp call'],
   notSure: ['याद नहीं / नाम चुनें', 'Not sure, choose the name'], chooseName: ['नाम चुनें', 'Choose the name'], notInList: ['इस सूची में नहीं', 'Not in this list'], notInProfiles: ['प्रोफ़ाइल में नहीं', 'Not in her profiles'],
   normalTitle: ['साधारण कॉल', 'Normal calls'], waTitle: ['WhatsApp कॉल', 'WhatsApp calls'], waList: ['WhatsApp कॉल की लिस्ट', 'WhatsApp call list'], waSince: ['इजाज़त देने के बाद की कॉल ही दिखेंगी।', 'Only calls noticed after access was allowed.'],
   noWaCalls: ['कोई WhatsApp कॉल दर्ज नहीं', 'No WhatsApp call noted here. Choose the name instead.'],

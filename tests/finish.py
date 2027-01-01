@@ -186,6 +186,32 @@ def r_number_rows(p):
     finally:
         fixes.GIRLS.clear(); fixes.GIRLS.update(kept); p.set_viewport_size({'width': 390, 'height': 800})
 
+def again(p): return p.locator('#callagain')
+def r_call_again(p):
+    kept = dict(fixes.GIRLS)
+    fixes.GIRLS.clear(); fixes.GIRLS['Shaadi.com'] = [{'id': 'S1', 'contact': num(1) + ', +1 202 555 0143'}]
+    try:
+        real(p); call_s1(p)
+        check('A call again is offered on What happened', has(p, '#callagain') and 'Call again' in again(p).inner_text() and 'WhatsApp' not in again(p).inner_text(), text(p))
+        check('A it is near the top', again(p).bounding_box()['y'] < y(p, '.result'))
+        pick(p, 'Did not pick'); p.fill('#remark', 'busy tone'); n = len(links(p)); fixes.SENT.clear(); tap(p, '#callagain')
+        check('A the tracker is asked and the same number rings', 'check' in fixes.SENT and links(p)[n:] == ['tel:+91' + num(1)], str(fixes.SENT) + str(links(p)))
+        check('A the answer and remark are kept', 'Did not pick' in p.locator('.result.on').inner_text() and p.input_value('#remark') == 'busy tone', text(p))
+        fixes.SENT.clear(); save(p); wait(p, 1500)
+        check('A one call is recorded', fixes.SENT.count('saveCall') == 1, str(fixes.SENT))
+        real(p); tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '.row:has-text("Test S1")'); tap(p, '.number >> nth=1 >> a >> nth=1')
+        check('A abroad says WhatsApp', 'WhatsApp' in again(p).inner_text(), text(p)); n = len(links(p)); tap(p, '#callagain')
+        check('A abroad opens the WhatsApp chat again', links(p)[n:] == ['https://wa.me/12025550143'], str(links(p)))
+        real(p); call_s1(p); hold("In mom's app", 'No'); n = len(links(p)); tap(p, '#callagain', 2500)
+        check('A a girl taken off is not rung', links(p)[n:] == [], str(links(p)))
+    finally:
+        fixes.GIRLS.clear(); fixes.GIRLS.update(kept)
+def t_call_again_not_offered(p):
+    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#byname'); tap(p, '.row.named'); tap(p, '.yesher')
+    check('A not when they called', has(p, '.result') and not has(p, '#callagain'), text(p))
+    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); pick(p, 'Did not pick'); save(p)
+    tap(p, '#change'); check('A not when a saved answer is corrected', has(p, '.result') and not has(p, '#callagain'), text(p))
+
 if __name__ == '__main__':
     only = sys.argv[2:]
     with sync_playwright() as p:
