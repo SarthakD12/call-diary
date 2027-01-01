@@ -3,7 +3,8 @@ import * as store from './store.js';
 import * as sync from './sync.js';
 import { now, isTooOld, isSetUp, ask } from './helper.js';
 import { readReply, resultOf } from './reply.js';
-import { look, keyOf, dayChoices, moreDays, missing, facts } from './rules.js';
+import { look, keyOf, dayChoices, moreDays, missing, facts, contactsOf } from './rules.js';
+import { cardOf } from './screens/shared.js';
 import { canChange, dayIST, addDays } from './flow.js';
 import { recentCalls } from './calls.js';
 import { HOUR, MINUTE, stamp, dayOf } from './time.js';
@@ -71,6 +72,9 @@ export const app = {
   get phoneList() { return parts.calllog?.installed() ? parts.calllog : null; },
   get calls() { if (calls === null) { calls = undefined; recentCalls().then((x) => { calls = x; if (S.screen === 'someone') draw(); }); } return calls === undefined ? null : calls; },
   inDays: (n) => addDays(dayIST(now()), n),
+  photoOf: () => '',
+  allowNo: () => { store.putShared('allowAsked', true); app.home(); },
+  allowYes: () => { store.putShared('allowAsked', true); parts.calllog?.openSetup(); app.home(); },
   demo: store.DEMO, demoNote(kind, number) { if (store.DEMO) note(W.demo[kind](number)); },
   seeProfile: (g) => go('profile', { key: g.key, site: '' }), backToQuestions: () => go('questions', { site: '' }),
   voiceUsed: () => log('Voice used', app.call),
@@ -124,7 +128,7 @@ async function reach(event, g, then, mustAnswer) {
   event.preventDefault();
   if (checking) return;
   const href = event.currentTarget.getAttribute('href'), from = S.screen, at = S.key;
-  const go = () => { then(); if (href) { const a = h('a', { href, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); } };
+  const go = () => { const to = href && forPhone(g, href); then(); if (to) { const a = h('a', { href: to, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); } };
   const held = mustAnswer && S.hold?.key === g.key ? S.hold : null;
   if (held && !held.ready) return tryHold(); // she tapped again while it waits
   const fresh = () => !!held && Date.now() - held.at < PASSED; // looked at after the wait, not at the tap
@@ -141,6 +145,12 @@ async function reach(event, g, then, mustAnswer) {
   } finally { checking = false; }
 }
 
+/** With the companion, "Call" goes through it: it saves the family's numbers, shows her card and opens the dialler. */
+function forPhone(g, href) {
+  if (!href.startsWith('tel:') || parts.calllog?.version?.() !== 2) return href;
+  return parts.calllog.callUrl({ ...cardOf(g, app.photoOf(g)), d: href.slice(4), c: data().settings.contacts ? contactsOf(g) : [] });
+}
+
 /* ---------- Moving and drawing ---------- */
 const IN_FORM = ['after', 'later', 'dropping', 'which', 'dates', 'confirm'], MAY_FINISH = [...IN_FORM, 'done', 'send', 'number', 'questions', 'profile'];
 const WHILE_OWED = [...IN_FORM, 'send', 'number', 'signin', 'notice']; // while a biodata is owed, every other page is the biodata page
@@ -152,6 +162,7 @@ function go(screen, x = {}) {
   Object.assign(S, { outNote: '', outBusy: false }, x, { screen });
   if (!IN_FORM.includes(screen)) S.call = '';
   if (screen === 'number') S.pad = padFor(S.key);
+  if (screen === 'home' && parts.calllog?.version?.() === 2 && !store.getShared('allowAsked')) S.screen = 'allow'; // asked once
   if (screen === 'list' && !S.site) { S.site = S.key.split('\u0001')[0]; if (!S.site) S.screen = 'home'; }
   if (screen !== 'someone') calls = null;
   if (screen === 'done') store.put('place', { at: now(), screen, site: S.site, key: S.key, done: S.done }); else store.del('place');
@@ -525,6 +536,6 @@ addEventListener('popstate', () => {
   if (stepping) { stepping = false; guardBack(); return; }
   if (history.state?.inApp) return;
   const toCalls = () => S.picked || S.telling || S.four !== null ? go('someone', { picked: '', telling: false, told: false, four: null }) : app.home();
-  const back = { girl: () => go('list'), after: () => app.call?.fixes ? drop() : go('dropping'), confirm: () => go(S.confirm?.from || 'home'), profile: app.backToQuestions, send: () => draw(), number: leaveNumber, remind: () => go('girl'), someone: toCalls, owner: app.home, signout: () => go('details'), list: app.home, details: app.home, later: () => go('after'), dropping: () => go('after'), which: () => go('after'), dates: () => go('later') }[S.screen];
+  const back = { girl: () => go('list'), after: () => app.call?.fixes ? drop() : go('dropping'), confirm: () => go(S.confirm?.from || 'home'), profile: app.backToQuestions, send: () => draw(), number: leaveNumber, remind: () => go('girl'), someone: toCalls, owner: app.home, allow: app.allowNo, signout: () => go('details'), list: app.home, details: app.home, later: () => go('after'), dropping: () => go('after'), which: () => go('after'), dates: () => go('later') }[S.screen];
   if (back) back(); else if (S.screen && S.screen !== 'signin') guardBack();
 });

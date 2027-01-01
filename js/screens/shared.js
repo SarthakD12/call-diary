@@ -39,10 +39,14 @@ export function about(app, g, number) {
     open && !g.gone && profile(app, g)];
 }
 export const nameLine = (g) => h('h1.t29', null, g.name);
+const factsOf = (g) => FACTS.map(([k, get]) => [W.facts[k], get(g)]).filter(([, v]) => v);
+const madeLine = (g) => g.madeByHerself ? W.madeByHerself : /parent|father|mother|guardian/i.test(g.madeBy) ? W.madeByParents : g.madeBy && W.madeBy(g.madeBy);
+/** The same profile for the card that the companion draws over the call screen. */
+export const cardOf = (g, photo = '') => ({ n: g.name, s: g.site, i: photo, m: madeLine(g) || '', f: factsOf(g).map(([[hi, en], v]) => [hi, en, String(v)]) });
 /** Everything about her except her name and the buttons to call. */
 export function profile(app, g) {
-  const facts = FACTS.map(([k, get]) => [W.facts[k], get(g)]).filter(([, v]) => v);
-  const by = g.madeByHerself ? W.madeByHerself : /parent|father|mother|guardian/i.test(g.madeBy) ? W.madeByParents : g.madeBy && W.madeBy(g.madeBy);
+  const facts = factsOf(g);
+  const by = madeLine(g);
   return [
     by && h('div.made-by', { class: g.madeByHerself ? 'yellow' : '' }, by),
     h('div.facts', null, facts.map(([[hi, en], v]) => h('div.fact', null, h('div.label', null, h('b', null, hi), h('div', null, en)), h('div.value', null, v))))

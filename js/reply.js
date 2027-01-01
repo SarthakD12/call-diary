@@ -58,7 +58,7 @@ export function readReply(r) {
     messages: Object.entries(messages).filter(([, m]) => m && typeof m === 'object').map(([site, m]) => ({ site, parents: text(m.parents), herself: text(m.herself), ready: m.ready === true, cold: text(m.cold), coldReady: m.coldReady === true, tried: text(m.tried) })),
     results: results.length ? results : FIRST_RESULTS,
     settings: { askAgainHours: set.askAgainHours > 0 ? +set.askAgainHours : 3, quickTimes: quick.length ? quick : ['11:00', '14:00', '17:00', '20:00'], whatsappAfter: set.whatsappAfter >= 1 ? +set.whatsappAfter : 3,
-      goal: on.goal !== false, voice: on.voice !== false, questions: on.questions !== false, biodataReminder: on.biodataReminder !== false, whatsapp: on.whatsapp !== false, log: on.log !== false },
+      goal: on.goal !== false, voice: on.voice !== false, questions: on.questions !== false, biodataReminder: on.biodataReminder !== false, whatsapp: on.whatsapp !== false, log: on.log !== false, contacts: on.contacts !== false },
     reminder: text(r.reminderMessage), role: r.role === 'owner' ? 'owner' : 'caller',
     reports: r.role === 'owner' && Array.isArray(r.reports) ? r.reports.map(text) : [],
     held: r.role === 'owner' ? list(r.held).map((x) => ({ site: text(x.site), id: text(x.id), name: text(x.name), why: text(x.why), madeBy: text(x.madeBy), called: x.called === true })) : [],

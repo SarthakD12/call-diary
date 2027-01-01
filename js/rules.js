@@ -5,6 +5,8 @@ import { reduce, task, alerts, held, KINDS } from './flow.js';
 import { resultOf } from './reply.js';
 
 export const keyOf = (site, id) => site + '\u0001' + id;
+/** [dial, contact name] for every number of hers that is not wrong: "Asha Maangal Parent 1". The count follows her list, so it never moves. */
+export const contactsOf = (g) => g.numbers.map((n, i) => [n.dial, `${g.name} ${g.site} Parent ${i + 1}`, n.wrong]).filter((x) => !x[2]).map(([dial, name]) => [dial, name]);
 /** The stored result name → what the engine does with it. Names from the "Call results" tab follow their "What it does". */
 export const kindOf = (data) => (name) => KINDS[name] || { biodata: 'bio', later: 'later', again: 'nopick', end: 'no', wrong: 'wrong' }[resultOf(data, name).does] || 'unknown';
 

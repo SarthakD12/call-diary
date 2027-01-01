@@ -6,7 +6,7 @@ import { startClock } from './helper.js';
 import { optional } from './problems.js';
 
 // To add a screen: a file in screens/ and its name here (and in the list in sw.js).
-const SCREENS = ['home', 'list', 'girl', 'after', 'later', 'dates', 'which', 'dropping', 'confirm', 'done', 'send', 'remind', 'number', 'someone', 'owner', 'questions', 'profile', 'details', 'signout', 'notice'];
+const SCREENS = ['home', 'list', 'girl', 'after', 'later', 'dates', 'which', 'dropping', 'confirm', 'done', 'send', 'remind', 'number', 'someone', 'owner', 'questions', 'profile', 'details', 'signout', 'notice', 'allow'];
 const PARTS = ['goal', 'voice', 'update', 'log', 'calllog', ...(DEMO ? ['demo'] : [])];
 
 if (window.top !== window.self) throw new Error('not inside another page');

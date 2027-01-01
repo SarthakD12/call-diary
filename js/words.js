@@ -72,6 +72,7 @@ export const W = {
   },
 
   // Lists
+  allowTitle: ['कॉल के समय लड़की की प्रोफ़ाइल दिखाएँ?', 'Show her profile during calls?'], allow: ['हाँ, चालू करें', 'Allow'], notNow: ['अभी नहीं', 'Not now'],
   listCall: ['कॉल करें', 'To call'], listRemind: ['याद दिलाना है', 'Send a reminder'], listCalled: 'फ़ोन आया था / They called', allProfiles: ['सभी प्रोफ़ाइल', 'All profiles'], empty: ['यहाँ कोई नहीं', 'Nobody here'],
   inSite: { ask: ['क्या इनका फ़ोन आया?', 'Did they call you?'], call: ['कॉल करें', 'To call'], wait: ['इंतज़ार', 'Waiting'], closed: ['बंद हो चुकी', 'Closed'] },
   again: ['पहले ये: दोबारा कॉल', 'Call again first'], fresh: ['फिर नई', 'Then new'], allSites: ['सभी साइट', 'all sites'],
