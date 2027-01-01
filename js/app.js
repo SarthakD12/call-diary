@@ -6,7 +6,7 @@ import { readReply, resultOf } from './reply.js';
 import { look, keyOf, dayChoices, moreDays, missing, facts, contactsOf } from './rules.js';
 import { cardOf } from './screens/shared.js';
 import { canChange, dayIST, addDays } from './flow.js';
-import { recentCalls } from './calls.js';
+import { recentCalls, recentWaCalls } from './calls.js';
 import { HOUR, MINUTE, stamp, dayOf } from './time.js';
 import { problem, problems, safely, onProblem } from './problems.js';
 import { h, both } from './dom.js';
@@ -24,8 +24,8 @@ const nothing = { ...readReply({}), progressAt: 0 };
 export const screens = {}; // name: function that gives what to show. Filled by main.js from screens/
 export const parts = { goal: null, voice: null, update: null, log: null, calllog: null, demo: null }; // may be missing: the app goes on without them
 const S = { screen: '', site: '', key: '', call: '', done: null, undo: '', openedAt: 0, notice: '', outNote: '', outBusy: false, touched: false,
-  tab: '', peek: '', came: null, hold: null, pad: '', padCall: '', picked: '', telling: false, told: false, report: '', four: null, confirm: null };
-let calls = null; // the phone's recent calls, once asked for
+  tab: '', peek: '', kind: '', pickedKey: '', came: null, hold: null, pad: '', padCall: '', picked: '', telling: false, told: false, report: '', four: null, confirm: null };
+let calls = null, waCalls = null; // the phone's recent calls, once asked for
 
 const data = () => state.data || { ...nothing, progressAt: now() };
 /** A line for the "App log" tab. If it fails, nobody waits for it. */
@@ -75,6 +75,9 @@ export const app = {
   photoOf: () => '',
   allowNo: () => { store.putShared('allowAsked', true); app.home(); },
   allowYes: () => { store.putShared('allowAsked', true); parts.calllog?.openSetup(); app.home(); },
+  get waList() { return parts.calllog?.version?.() === 2 ? parts.calllog : null; },
+  get waCalls() { if (waCalls === null) { waCalls = undefined; recentWaCalls().then((x) => { waCalls = x; if (S.screen === 'someone') draw(); }); } return waCalls === undefined ? null : waCalls; },
+  whereCalled, callList,
   demo: store.DEMO, demoNote(kind, number) { if (store.DEMO) note(W.demo[kind](number)); },
   seeProfile: (g) => go('profile', { key: g.key, site: '' }), backToQuestions: () => go('questions', { site: '' }),
   voiceUsed: () => log('Voice used', app.call),
@@ -83,6 +86,17 @@ export const app = {
   padKey: (key) => press(key),
   otherTrackers: store.otherTrackers, problems, version: () => window.CALL_DIARY_VERSION || ''
 };
+
+/* ---------- "Someone called" ---------- */
+/** The companion lists the calls itself. It is told who each number is, so that it can say so; nothing of this leaves the phone. */
+function callList(kind) {
+  const names = world().everyone.flatMap((g) => g.numbers.map((n) => [n.dial, g.name + ' · ' + g.site, contactsOf(g).find(([d]) => d === n.dial)?.[1] || '']));
+  parts.calllog?.openList(kind, names);
+}
+function whereCalled(kind) {
+  if (kind === 'phone' ? parts.calllog?.installed() : parts.calllog?.version?.() === 2) callList(kind); // in the same tap: the phone allows another app to open only from a tap
+  go('someone', { kind });
+}
 
 /* ---------- The number being typed: kept on the phone, so that Back or closing the app does not lose it ---------- */
 const padFor = (key) => { const x = store.get('pad'); return x?.key === key ? String(x.digits) : ''; };
@@ -157,14 +171,14 @@ const WHILE_OWED = [...IN_FORM, 'send', 'number', 'signin', 'notice']; // while 
 function go(screen, x = {}) {
   if (state.ended && !MAY_FINISH.includes(screen)) return sign('ended');
   if (screen !== 'after') { parts.voice?.forget(); S.undo = ''; }
-  if (screen === 'someone' && S.screen !== 'someone') Object.assign(S, { picked: '', telling: false, told: false, four: null }); // nobody left over from last time
+  if (screen === 'someone' && S.screen !== 'someone') Object.assign(S, { picked: '', telling: false, told: false, four: null, kind: '', pickedKey: '' }); // nobody left over from last time
   if (screen !== S.screen) S.peek = '';
   Object.assign(S, { outNote: '', outBusy: false }, x, { screen });
   if (!IN_FORM.includes(screen)) S.call = '';
   if (screen === 'number') S.pad = padFor(S.key);
   if (screen === 'home' && parts.calllog?.version?.() === 2 && !store.getShared('allowAsked')) S.screen = 'allow'; // asked once
   if (screen === 'list' && !S.site) { S.site = S.key.split('\u0001')[0]; if (!S.site) S.screen = 'home'; }
-  if (screen !== 'someone') calls = null;
+  if (screen !== 'someone') calls = waCalls = null;
   if (screen === 'done') store.put('place', { at: now(), screen, site: S.site, key: S.key, done: S.done }); else store.del('place');
   splash(false); $('signin').hidden = true; draw(true);
   if (S.came && ['home', 'list', 'girl'].includes(S.screen)) setTimeout(showCame, 0);
@@ -231,6 +245,9 @@ export async function takeReturn() {
   if (dial) {
     const came = S.came = { dial, at: Date.now() };
     setTimeout(() => { if (S.came === came) S.came = null; }, 30 * MINUTE); // forgotten even if nothing else happens
+  }
+  if (parts.calllog?.wantsName?.() && !app.owed() && !sync.openCalls().length) { // "Not in this list", tapped in the companion
+    parts.calllog.nameTaken(); return go('someone', { kind: 'name', picked: '', pickedKey: '', telling: false, told: false, four: null });
   }
   if (!showCame() && S.screen === 'someone') draw();
 }
@@ -449,6 +466,7 @@ function saveNumber(read) {
     sync.closeAfter(sync.send('saveCall', c.callId, { callId: c.callId, site: c.site, girlId: c.girlId, number: c.number, whoCalled: c.whoCalled, result: c.result, callBackDate: '', callBackTime: '', remark: c.remark.trim(), phoneTime: stamp(now()) }), c.callId);
     S.done = { callId: c.callId, key: g.key, name: g.name, asking: false, was: { result: c.result, number: c.number, whoCalled: c.whoCalled, at: stamp(now()), savedOn: dayOf(now()), date: '', clock: '', remark: c.remark.trim() } };
   }
+  if (data().settings.contacts) parts.calllog?.saveContacts?.(contactsOf({ ...g, numbers: g.numbers.some((n) => n.dial === read.dial) ? g.numbers : [...g.numbers, read] }).filter(([d]) => d === read.dial)); // in the same tap
   log('New number saved', g); happened(g, { t: 'number', dial: read.dial, show: read.show }); store.del('pad'); S.pad = ''; S.padCall = ''; app.world = world();
   if (g.gone) return app.owed() ? go('send', { key: app.owed().key }) : app.home();
   go(app.owed() ? 'send' : 'girl', { key: g.key });
@@ -535,7 +553,7 @@ addEventListener('popstate', () => {
   if (parts.calllog?.arriving()) return;
   if (stepping) { stepping = false; guardBack(); return; }
   if (history.state?.inApp) return;
-  const toCalls = () => S.picked || S.telling || S.four !== null ? go('someone', { picked: '', telling: false, told: false, four: null }) : app.home();
+  const toCalls = () => S.picked || S.pickedKey || S.telling || S.four !== null ? go('someone', { picked: '', pickedKey: '', telling: false, told: false, four: null }) : S.kind ? go('someone', { kind: '' }) : app.home();
   const back = { girl: () => go('list'), after: () => app.call?.fixes ? drop() : go('dropping'), confirm: () => go(S.confirm?.from || 'home'), profile: app.backToQuestions, send: () => draw(), number: leaveNumber, remind: () => go('girl'), someone: toCalls, owner: app.home, allow: app.allowNo, signout: () => go('details'), list: app.home, details: app.home, later: () => go('after'), dropping: () => go('after'), which: () => go('after'), dates: () => go('later') }[S.screen];
   if (back) back(); else if (S.screen && S.screen !== 'signin') guardBack();
 });

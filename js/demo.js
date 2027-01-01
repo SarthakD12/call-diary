@@ -3,7 +3,7 @@
 // "?demo&start=send" begins with one biodata owed; "&owner" shows the owner's view.
 import * as store from './store.js';
 import { useDemo } from './helper.js';
-import { useCalls } from './calls.js';
+import { useCalls, useWaCalls } from './calls.js';
 import { apply } from './rules.js';
 import { readProgress } from './reply.js';
 import { stamp, dayOf, clockOf, msOf, HOUR, DAY, MINUTE } from './time.js';
@@ -88,6 +88,8 @@ export function start() {
   useDemo(async (action, req) => answer(action, req));
   // The made-up call list of her phone: newest first, one of them a number nobody has.
   useCalls(async () => { const t = Date.now() + sheet().ahead; return [{ dial: num(12).dial, at: t - 20 * MINUTE, type: 'missed' }, { dial: num(7).dial, at: t - 2 * HOUR, type: 'in' }, { dial: num(99).dial, at: t - 3 * HOUR, type: 'missed', name: 'Unknown' }, { dial: num(3).dial, at: t - DAY, type: 'out' }]; });
+  // WhatsApp calls, as the companion would have noted them: a saved name gives a number; one is nobody's.
+  useWaCalls(async () => { const t = Date.now() + sheet().ahead; return [{ dial: num(12).dial, at: t - 40 * MINUTE, type: 'missed' }, { dial: num(99).dial, at: t - DAY, type: 'in' }]; });
   if (params.has('plain')) return;
   document.body.append(h('div.demo', null, h('b', null, W.demo.name[0], h('span.en', null, W.demo.name[1])),
     h('button', { id: 'demoAgain', onclick: () => { store.clearAll(); location.reload(); } }, W.demo.again),

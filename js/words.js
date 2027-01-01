@@ -73,6 +73,10 @@ export const W = {
 
   // Lists
   allowTitle: ['कॉल के समय लड़की की प्रोफ़ाइल दिखाएँ?', 'Show her profile during calls?'], allow: ['हाँ, चालू करें', 'Allow'], notNow: ['अभी नहीं', 'Not now'],
+  who: ['किसका फ़ोन आया?', 'Who called?'], whereCalled: ['फ़ोन कहाँ आया था?', 'Where did they call?'], normalCall: ['साधारण फ़ोन कॉल', 'Normal call'], waCall: ['WhatsApp कॉल', 'WhatsApp call'],
+  notSure: ['याद नहीं / नाम चुनें', 'Not sure, choose the name'], chooseName: ['नाम चुनें', 'Choose the name'], notInList: ['इस सूची में नहीं', 'Not in this list'], notInProfiles: ['प्रोफ़ाइल में नहीं', 'Not in her profiles'],
+  normalTitle: ['साधारण कॉल', 'Normal calls'], waTitle: ['WhatsApp कॉल', 'WhatsApp calls'], waList: ['WhatsApp कॉल की लिस्ट', 'WhatsApp call list'], waSince: ['इजाज़त देने के बाद की कॉल ही दिखेंगी।', 'Only calls noticed after access was allowed.'],
+  noWaCalls: ['कोई WhatsApp कॉल दर्ज नहीं', 'No WhatsApp call noted here. Choose the name instead.'],
   listCall: ['कॉल करें', 'To call'], listRemind: ['याद दिलाना है', 'Send a reminder'], listCalled: 'फ़ोन आया था / They called', allProfiles: ['सभी प्रोफ़ाइल', 'All profiles'], empty: ['यहाँ कोई नहीं', 'Nobody here'],
   inSite: { ask: ['क्या इनका फ़ोन आया?', 'Did they call you?'], call: ['कॉल करें', 'To call'], wait: ['इंतज़ार', 'Waiting'], closed: ['बंद हो चुकी', 'Closed'] },
   again: ['पहले ये: दोबारा कॉल', 'Call again first'], fresh: ['फिर नई', 'Then new'], allSites: ['सभी साइट', 'all sites'],

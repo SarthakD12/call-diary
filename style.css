@@ -219,6 +219,7 @@ a.big-act{display:block;flex:1 0 100%;text-align:center;border-radius:var(--roun
 .demo button{min-height:var(--tap);background:var(--white);color:var(--ink);border:0;border-radius:10px;padding:4px 14px;font-size:16px;font-weight:700}
 
 /* Version 8 */
+.big2{display:block;width:100%;padding:26px 12px;font-size:28px}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .key{min-height:58px;font-size:30px;font-weight:700;border:1px solid var(--line);border-radius:14px;background:var(--white)}
 

@@ -3,6 +3,10 @@
 let source = null;
 export const useCalls = (fn) => { source = fn; };
 export const hasCalls = () => !!source;
+// WhatsApp calls stay inside the companion, which lists them itself. Only the sample app has a source here.
+let waSource = null;
+export const useWaCalls = (fn) => { waSource = fn; };
+export const recentWaCalls = async () => { try { return waSource ? (await waSource()).sort((a, z) => z.at - a.at).slice(0, 30) : []; } catch { return []; } };
 /** The newest first; only calls that came to her. Nothing if there is no source or it fails. */
 export async function recentCalls() {
   try {

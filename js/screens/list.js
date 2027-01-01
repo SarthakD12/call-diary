@@ -1,4 +1,4 @@
-// One list: everyone to call, a site (to call, waiting, closed), its closed ones, reminders, or every profile for a call that came in.
+// One list: everyone to call, a site (to call, waiting, closed), its closed ones, or reminders.
 import { h, icon, slash } from '../dom.js';
 import { W } from '../words.js';
 import { safely } from '../problems.js';
@@ -24,8 +24,6 @@ export function show(app) {
       group(again.length && fresh.length ? `${slash(W.again)} (${again.length})` : '', again, null, true), group(again.length && fresh.length ? `${slash(W.fresh)} (${fresh.length})` : '', fresh, null, true), !w.left.length && none];
   }
   if (site === '@remind') return [top(slash(W.listRemind)), h('div.rows', null, rows(w.remind, (g) => app.go('remind', { key: g.key }), true), !w.remind.length && none)];
-  // A family can call although nothing is due: every profile is here, site by site.
-  if (site === '@called') return [top(W.listCalled), app.data.sites.map((s) => group(s.site, w.everyone.filter((g) => g.site === s.site), (g) => app.startCall(g, '', 'they', 'list')))];
   const [at, name] = site.startsWith('@closed:') ? ['closed', site.slice(8)] : ['', site];
   const here = (list) => list.filter((g) => g.site === name), closed = here(w.finished);
   if (at === 'closed') return [topBar(backButton(() => app.go('list', { site: name })), h('h1.t26', null, W.inSite.closed[0], h('span.en', null, W.inSite.closed[1] + ', ' + name)), homeButton(app)), group('', closed), !closed.length && none];
