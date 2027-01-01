@@ -1,0 +1,41 @@
+# The check before a call or a send, with a helper as slow as the real one (6 s measured on 1 Jan). Made-up data only.
+import sys
+import finish as f
+from fixes import wait, tap, has, text, check, context, real, call_s1, pick, save
+import fixes
+from playwright.sync_api import sync_playwright
+def to_send(p): f.to_send(p)
+def quick(p, sel):
+    p.evaluate('__links.length=0'); p.locator(sel).first.click(); wait(p, 700); return len(f.links(p))
+def t_send_page_asks_ahead(p):
+    real(p); f.slow(p, 6000); call_s1(p); wait(p, 6000); pick(p, 'Share biodata'); save(p); wait(p, 7000)
+    check('T1 a minute-fresh yes: WhatsApp opens on the tap', quick(p, 'a.send') == 1 and has(p, '#yes'), str(f.links(p)) + text(p))
+def t_send_early_tap(p):
+    real(p); call_s1(p); pick(p, 'Share biodata'); save(p); wait(p); f.slow(p, 6000); p.reload(); p.wait_for_selector('a.send', timeout=20000); wait(p, 1200)
+    check('T2 tapped at once: waits and says so', quick(p, 'a.send') == 0, text(p))
+    wait(p, 2500); check('T2 says it is checking', has(p, '#holding'), text(p))
+    wait(p, 3500); check('T2 ready after one round trip, not two and a pause', has(p, '#ready'), text(p))
+    check('T2 then the tap opens at once', quick(p, 'a.send') == 1, str(f.links(p)) + text(p))
+def t_call_at_once(p):
+    real(p); f.slow(p, 6000); tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '.row >> nth=0'); wait(p, 7000)
+    check('T3 the call opens on the tap', quick(p, 'a.call') == 1, str(f.links(p)) + text(p))
+def t_call_held_back(p):
+    real(p); tap(p, '.tile:has-text("Shaadi.com")'); f.FORCE[0] = {'ok': True, 'eligible': False}; f.slow(p, 6000); tap(p, '.row >> nth=0'); wait(p, 7000)
+    quick(p, 'a.call'); wait(p, 3000); n = len(f.links(p)); check('T4 a girl held back is not called although the helper is slow', n == 0, str(f.links(p)) + text(p))
+def t_send_held_back(p):
+    real(p); call_s1(p); pick(p, 'Share biodata'); f.FORCE[0] = {'ok': True, 'eligible': False}; f.slow(p, 6000); save(p); wait(p, 7000)
+    check('T5 held back: no send', quick(p, 'a.send') == 0 if has(p, 'a.send') else True, str(f.links(p)) + text(p))
+only = sys.argv[2:]
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    for name, fn in list(globals().items()):
+        if name.startswith('t_') and (not only or name in only):
+            ctx, page = context(b, real=True); page.add_init_script(f.OFF)
+            try: fn(page)
+            except Exception as e: check(name + ' ran', False, str(e))
+            f.FORCE[0] = None; ctx.close()
+    b.close()
+fixes.srv.shutdown(); fixes.node.terminate()
+for e in fixes.errors[:6]: print('PAGE ERROR', e[:200])
+print(f'latency: {len(fixes.passed)} passed, {len(fixes.failed)} failed, {len(fixes.errors)} page errors')
+sys.exit(1 if fixes.failed or fixes.errors else 0)

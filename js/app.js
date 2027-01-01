@@ -113,34 +113,56 @@ function press(digits) { S.pad = digits; store.put('pad', { key: S.key, digits }
 /** "Are you sure?" before something that can not be taken back by a tap. */
 function confirm(words, yes) { go('confirm', { confirm: { words, yes, from: S.screen } }); }
 
-/** Just before a call or a message the helper is asked whether she may still be shown.
- * A call goes when no answer comes in time. A biodata send (mustAnswer) waits for the answer: the page says so and asks again by itself. */
-let checking = false, holdTimer = 0;
-const PASSED = MINUTE; // how long the page says "ready". The tap still asks again; if nothing comes then, this answer counts
+/** Before a call or a message the helper is asked whether she may still be shown. That takes the helper about 6 seconds,
+ * so it is asked when her page opens. A call goes when no answer comes in time. A biodata send (mustAnswer) waits for the
+ * answer: the page says so and asks again by itself. */
+let checking = false, holdTimer = 0, aheadTimer = 0;
+const PASSED = MINUTE; // how long an answer counts
+const TAP = 2500, LONG = 30000; // how long a tap waits; how long the request itself may take
 const ACTIVE = ['send'];
+const asks = new Map(); // the latest question about each girl
 async function ask1(g, wait) { return navigator.onLine === false ? { ok: false, code: 'NET', retry: true } : ask('check', { site: g.site, girlId: g.id }, wait); }
 const noAnswer = (r) => !r.ok && r.retry !== false;
 /** Any clear "no" stops it. */
 const refused = (r) => r.ok ? r.eligible === false : r.retry === false;
-/** Home, unless she has gone to another screen meanwhile: that one stays as it is. */
+const signedOut = (r) => r.code === 'SIGN_IN';
+/** The question that is on its way for her, or a new one. One that is given up on is not thrown away by a tap. */
+function question(g) {
+  const key = g.key, old = asks.get(key); if (old && !old.r) return old;
+  const q = { sent: Date.now(), r: null };
+  asks.set(key, q);
+  q.wait = ask1({ site: g.site, id: g.id }, LONG).then((r) => { q.r = r; q.at = Date.now(); q.took = q.at - q.sent; return r; });
+  return q;
+}
+/** An answer that still counts, from a helper so slow that asking again at the tap could not answer in time anyway. */
+function known(g) { const q = asks.get(g.key); return q?.r && !noAnswer(q.r) && !signedOut(q.r) && Date.now() - q.at < PASSED && q.took > TAP ? q.r : null; }
+/** Asked ahead, while she reads: on her page once, on the biodata page again before the answer gets old. */
+function lookAhead(again = 0) {
+  clearTimeout(aheadTimer);
+  const g = S.screen === 'send' ? app.owed() : S.screen === 'girl' ? app.girl() : null;
+  if (!g || g.gone || !state.session || document.hidden || navigator.onLine === false) return;
+  const q = asks.get(g.key), q2 = q && (!q.r || (!noAnswer(q.r) && Date.now() - q.at < PASSED - 15000)) ? q : question(g), at = S.screen;
+  q2.wait.then(() => { if (S.screen === at && at === 'send' && app.owed()?.key === g.key && again < 10) aheadTimer = setTimeout(() => lookAhead(again + 1), PASSED - 10000); });
+}
+/** Home, unless she has gone to another screen meanwhile: that one stays as it is. The refusal also takes any earlier "yes". */
 async function heldBack(from = S.screen, at = S.key) { drop_hold(); note(W.blocked); await sync.refresh(); if (S.screen === from && S.key === at) app.home(); else soon(); }
 function drop_hold() { clearTimeout(holdTimer); S.hold = null; }
 function holdFor(g) {
   S.hold = { key: g.key, site: g.site, id: g.id, ready: false, tries: 0 };
-  draw(); retryHold(5000);
+  draw(); if (asks.get(g.key)?.r) retryHold(5000); else tryHold(); // the question still on its way is waited for
 }
 function retryHold(ms) { clearTimeout(holdTimer); holdTimer = setTimeout(tryHold, ms); }
 async function tryHold() {
-  const x = S.hold; if (!x || x.ready) return;
+  const x = S.hold; if (!x || x.ready || x.waiting) return;
   if (!ACTIVE.includes(S.screen) || S.key !== x.key) return drop_hold();
-  if (document.hidden || checking) return retryHold(3000);
-  checking = true;
-  let r; try { r = await ask1({ site: x.site, id: x.id }, 15000); } finally { checking = false; }
+  if (document.hidden) return retryHold(3000);
+  x.waiting = true;
+  const r = await question(x).wait; x.waiting = false;
   if (S.hold !== x) return;
   if (!ACTIVE.includes(S.screen) || S.key !== x.key) { // she left the page while it was asking: a "no" still counts, without moving her
     drop_hold(); if (refused(r)) { note(W.blocked); await sync.refresh(); soon(); } return;
   }
-  if (r.code === 'SIGN_IN') { drop_hold(); return sync.sessionOver(); }
+  if (signedOut(r)) { drop_hold(); return sync.sessionOver(); }
   if (noAnswer(r)) return retryHold([5000, 10000, 20000, 30000][Math.min(x.tries++, 3)]);
   if (refused(r)) return heldBack();
   x.ready = true; x.at = Date.now(); draw();
@@ -153,17 +175,25 @@ async function reach(event, g, then, mustAnswer) {
   const go = () => { const to = href && forPhone(g, href); then(); if (to) { const a = h('a', { href: to, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); } };
   const held = mustAnswer && S.hold?.key === g.key ? S.hold : null;
   if (held && !held.ready) return tryHold(); // she tapped again while it waits
+  const before = known(g);
+  if (before) {
+    if (refused(before)) return heldBack(from, at);
+    if (mustAnswer) drop_hold();
+    return go();
+  }
   const fresh = () => !!held && Date.now() - held.at < PASSED; // looked at after the wait, not at the tap
   checking = true;
   try {
-    const r = await ask1(g, 2500);
-    if (r.code === 'SIGN_IN') return sync.sessionOver();
-    if (refused(r)) return await heldBack(from, at); // a "no" counts even if she has moved on, and takes any earlier "yes" with it
+    const q = question(g);
+    let timer; const r = await Promise.race([q.wait, new Promise((ok) => { timer = setTimeout(() => ok({ ok: false, code: 'SLOW', retry: true }), TAP); })]); clearTimeout(timer);
+    if (signedOut(r)) return sync.sessionOver();
+    if (refused(r)) return await heldBack(from, at); // a "no" counts even if she has moved on
     // she has moved on meanwhile: what she tapped is not on the screen any more
     if (S.screen !== from || S.key !== at || (from === 'send' && app.owed()?.key !== g.key) || (href && ![...document.querySelectorAll('#app a[href]')].some((x) => x.getAttribute('href') === href))) return;
     if (mustAnswer && noAnswer(r) && !fresh()) return holdFor(g);
     if (mustAnswer) drop_hold();
     go();
+    if (!q.r) q.wait.then((late) => { if (refused(late)) { note(W.blocked); sync.refresh().then(() => soon()); } });
   } finally { checking = false; }
 }
 
@@ -226,6 +256,7 @@ export function draw(moved) {
     if (moved) { movedAt = performance.now(); scrollTo(0, 0); title?.focus({ preventScroll: true }); } else if (at >= 0) box.querySelectorAll(fields)[at]?.focus({ preventScroll: true });
   }
   topLine(); guardBack();
+  if (moved) lookAhead();
 }
 
 let finger = 0; // when it went down, or minus when it went up
