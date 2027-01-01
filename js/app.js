@@ -317,10 +317,10 @@ export function begin() {
 /* ---------- Calls ---------- */
 const openForm = (c) => go('after', { call: c.callId, key: keyOf(c.site, c.girlId), site: c.back || '@again' });
 /** who: we or they. from: girl (her page), list, someone ("Someone called") or ask (the opening questions). */
-function startCall(g, number, who, from) {
+function startCall(g, number, who, from, by) { // by: 'phone' when she chose the phone for a number abroad
   if (sync.openCalls().some((c) => keyOf(c.site, c.girlId) === g.key && now() - c.start < 2000)) return; // two taps, one call
   const callId = newId();
-  sync.begin({ callId, site: g.site, girlId: g.id, name: g.name, number, whoCalled: who, from, ask: g.state.base === 'ask', back: S.site || '@call' });
+  sync.begin({ callId, site: g.site, girlId: g.id, name: g.name, number, by, whoCalled: who, from, ask: g.state.base === 'ask', back: S.site || '@call' });
   log(who === 'we' ? 'Call started' : 'They called', g);
   setTimeout(() => go('after', { call: callId, key: g.key }), 0); // after this tap has opened the phone
 }
@@ -558,7 +558,7 @@ setInterval(() => {
 // Chrome's Back skips over history entries that were added without a tap, and then the app closes. So after a Back the
 // app adds nothing: it steps forward again onto the entry that a tap made.
 let stepping = false; // our own step back, when she came Home by a button: one phone Back then leaves the app
-let tapped = false, ahead = false; // has she tapped since the last Back; is there an entry of ours to step forward onto
+let tapped = false, ahead = !!history.state?.inApp; // a reload keeps the entry // has she tapped since the last Back; is there an entry of ours to step forward onto
 addEventListener('click', (e) => { if (e.isTrusted) tapped = true; }, true);
 function guardBack() {
   if (S.screen === 'home' && history.state?.inApp && !stepping) { stepping = true; history.back(); return; }
@@ -569,7 +569,7 @@ addEventListener('popstate', () => {
   if (parts.calllog?.arriving()) { ahead = false; return; } // a new entry, with nothing of ours after it
   tapped = false;
   if (stepping) { stepping = false; guardBack(); return; }
-  if (history.state?.inApp) return;
+  if (history.state?.inApp) { if (S.screen === 'home') guardBack(); return; } // Forward: on Home nothing is left behind it
   // One press goes Home from any page. The steps of an open call and an owed biodata stay where they are.
   const stays = IN_FORM.includes(S.screen === 'confirm' ? S.confirm?.from : S.screen) || (S.screen === 'number' && S.padCall && sync.openCall(S.padCall)) || (S.screen === 'send' && app.owed());
   if (stays || ['', 'home', 'signin', 'notice'].includes(S.screen)) { if (S.screen !== 'signin') guardBack(); }

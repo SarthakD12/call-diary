@@ -202,6 +202,9 @@ def r_call_again(p):
         real(p); tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '.row:has-text("Test S1")'); tap(p, '.number >> nth=1 >> a >> nth=1')
         check('A abroad says WhatsApp', 'WhatsApp' in again(p).inner_text(), text(p)); n = len(links(p)); tap(p, '#callagain')
         check('A abroad opens the WhatsApp chat again', links(p)[n:] == ['https://wa.me/12025550143'], str(links(p)))
+        real(p); tap(p, '.tile:has-text("Shaadi.com")'); tap(p, '.row:has-text("Test S1")'); tap(p, '.number >> nth=1 >> a >> nth=0')
+        check('A abroad rung by phone is rung by phone again', 'WhatsApp' not in again(p).inner_text(), text(p)); n = len(links(p)); tap(p, '#callagain')
+        check('A abroad phone link again', links(p)[n:] == ['tel:+12025550143'], str(links(p)))
         real(p); call_s1(p); hold("In mom's app", 'No'); n = len(links(p)); tap(p, '#callagain', 2500)
         check('A a girl taken off is not rung', links(p)[n:] == [], str(links(p)))
     finally:

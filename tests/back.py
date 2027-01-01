@@ -49,6 +49,13 @@ def t_home_leaves_nothing(p):
 def t_forward_is_not_back(p):
     start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); back(p); p.go_forward(); wait(p)
     check('Forward does not move her', home(p), title(p))
+def t_forward_on_home_leaves_no_dead_press(p):
+    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); back(p); p.go_forward(); wait(p)
+    check('Forward on Home goes straight back', not p.evaluate('history.state?.inApp'), str(p.evaluate('history.state')))
+def t_reopened_form_stays(p):
+    start(p); answer_all(p); girl(p, 'Ritika', 'Maangal'); tap(p, 'a.call'); p.reload(); p.wait_for_selector('.result'); wait(p)
+    pick(p, 'Did not pick'); back(p); back(p); check('after reopening on the form, Back stays', has(p, '.result'), title(p))
+    check('and adds nothing', bare(p) == 0, str(bare(p)))
 def t_many_rounds_do_not_pile_up(p):
     start(p); answer_all(p); tap(p, '.tile:has-text("Maangal")'); first = p.evaluate('history.length'); back(p)
     for _ in range(4): girl(p, 'Ritika', 'Maangal'); back(p)

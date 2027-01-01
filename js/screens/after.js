@@ -27,7 +27,7 @@ export function show(app) {
   form.used = app.voiceUsed;
   form.changed = () => { form.dress?.(); box.readOnly = go.disabled = true; go.classList.remove('primary'); go.classList.add('off'); go.textContent = slash(W.finishSpeaking); };
   // The same number once more, for the same call: one record and one answer. "Call did not start?" takes its place.
-  const redial = app.redial(g, c), same = !redial && !c.fixes && c.whoCalled !== 'they' && g.stage !== 'withdrawn' && g.numbers.find((n) => n.show === c.number), wa = same && same.abroad && !same.noWa;
+  const redial = app.redial(g, c), same = !redial && !c.fixes && c.whoCalled !== 'they' && g.stage !== 'withdrawn' && g.numbers.find((n) => n.show === c.number), wa = same && same.abroad && !same.noWa && c.by !== 'phone';
   const again = same && h('a.btn.line', { id: 'callagain', rel: 'noreferrer', href: wa ? chatLink(same) : callLink(same), onclick: (e) => app.reach(e, g, () => app.callAgain(g, same, wa)) }, both(wa ? W.waCallAgain : W.callAgainNow));
   return [
     about(app, g),

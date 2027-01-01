@@ -7,11 +7,11 @@ import { backButton, homeButton, topBar, nameLine, profile, siteLink, stands, am
 /** One row for a number: the number, then Call and WhatsApp. Abroad, the WhatsApp one is the filled one: it is the way to call.
  * dim: a closed one or a wrong number. It is greyed, and can be tapped like any other. */
 function numberButtons(app, g, n, dim) {
-  const call = (e) => app.reach(e, g, () => { app.demoNote('call', n.show); app.startCall(g, n.show, 'we', 'girl'); });
+  const call = (by) => (e) => app.reach(e, g, () => { app.demoNote('call', n.show); app.startCall(g, n.show, 'we', 'girl', by); });
   const act = (cls, pic, words, props) => h('a.act-btn', { class: cls, rel: 'noreferrer', ...props }, icon(pic, 20), words);
   const abroad = n.abroad && !n.noWa, long = n.show.length > 19 ? 'longer' : n.show.length > 16 ? 'long' : '';
-  const phone = act(abroad ? 'call other' : 'call full', 'call', W.callShort, { href: callLink(n), onclick: call, 'aria-label': W.call + ' ' + n.show });
-  const chat = abroad ? act('call full', 'chat', 'WhatsApp', { href: chatLink(n), onclick: call, 'aria-label': W.chatCall + ' ' + n.show })
+  const phone = act(abroad ? 'call other' : 'call full', 'call', W.callShort, { href: callLink(n), onclick: call(abroad ? 'phone' : undefined), 'aria-label': W.call + ' ' + n.show });
+  const chat = abroad ? act('call full', 'chat', 'WhatsApp', { href: chatLink(n), onclick: call(), 'aria-label': W.chatCall + ' ' + n.show })
     : !n.noWa && act('other', 'chat', 'WhatsApp', { href: chatLink(n), 'aria-label': slash(['WhatsApp खोलें', 'Open WhatsApp']) + ' ' + n.show, onclick: (e) => app.reach(e, g, () => app.demoNote('chat', n.show)) });
   return h('div.number', { class: dim ? 'dim' : '' }, h('div.num', null, h('span.digits', { class: long }, n.show), n.wrong && h('span.en', null, slash(W.wrongNumber)), n.note && h('span.en', null, n.note)), phone, chat);
 }
