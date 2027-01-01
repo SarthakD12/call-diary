@@ -16,7 +16,8 @@ export function show(app) {
   const change = g.last && app.canFix(g.last) && h('button.link', { id: 'change', onclick: () => app.fix(g) }, W.change.join(' / '));
   // The helper has not answered yet: said plainly, and nothing opens until it has.
   const hold = app.S.hold?.key === g.key ? app.S.hold : null, waiting = !!hold && !hold.ready;
-  const holding = hold && (waiting ? h('div.amber-box.t20', { id: 'holding', role: 'status' }, h('b', null, W.holding[0]), h('div.t18', null, W.holding[1])) : h('div.mint-box', { id: 'ready', role: 'status' }, W.holdReady[0], h('br'), W.holdReady[1]));
+  const why = waiting && (navigator.onLine === false ? W.holdOffline : hold.tries ? W.holdAgain : W.holding);
+  const holding = hold && (waiting ? h('div.amber-box.t20', { id: 'holding', role: 'status' }, h('b', null, why[0]), h('div.t18', null, why[1])) : h('div.mint-box', { id: 'ready', role: 'status' }, W.holdReady[0], h('br'), W.holdReady[1]));
   if (opened) return h('div.middle', null, head,
     h('h2.center', null, both(W.didSend)),
     answerButton('yes', '✓', W.yesSent, () => app.yesSent(g, opened), 'yes'),

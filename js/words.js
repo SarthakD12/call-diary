@@ -130,6 +130,8 @@ export const W = {
   sureAfterSend: (result) => [['जवाब बदलें?', 'Change the answer?'], [`बायोडाटा भेजा जा चुका है। नया जवाब: ${RESULT_HI[result] || result}। आपके बेटे को बताया जाएगा।`, `The biodata has been sent. New answer: ${result}. Your son is told.`]],
   sureRemove: (name) => [["Mom के लिए हटाएँ?", "Remove from Mom's list?"], [name, 'You can put her back from the owner view.']],
   holding: ['जाँच हो रही है, करीब 10 सेकंड रुकिए।', 'Checking, wait about 10 seconds.'],
+  holdOffline: ['इंटरनेट नहीं है। इंटरनेट आते ही जाँच अपने आप होगी। कुछ नहीं खोया है।', 'No internet. It is checked by itself when the internet is back. Nothing is lost.'],
+  holdAgain: ['अभी जवाब नहीं आया। अपने आप फिर जाँच हो रही है। कुछ नहीं खोया है।', 'No answer yet. It tries again by itself. Nothing is lost.'],
   holdReady: ['जाँच हो गई। अब हरा बटन फिर दबाएँ।', 'Checked. Now tap the green button again.'],
   blocked: 'यह प्रोफ़ाइल अभी रोकी गई है, कॉल न करें।\nThis profile is held back now. Do not call.',
   numberNoWa: ['इस नंबर पर WhatsApp नहीं है। दूसरा नंबर पूछिए।', 'This number has no WhatsApp. Ask for another number.'],

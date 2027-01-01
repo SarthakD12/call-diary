@@ -163,7 +163,7 @@ async function tryHold() {
     drop_hold(); if (refused(r)) { note(W.blocked); await sync.refresh(); soon(); } return;
   }
   if (signedOut(r)) { drop_hold(); return sync.sessionOver(); }
-  if (noAnswer(r)) return retryHold([5000, 10000, 20000, 30000][Math.min(x.tries++, 3)]);
+  if (noAnswer(r)) { retryHold([5000, 10000, 20000, 30000][Math.min(x.tries++, 3)]); return soon(); }
   if (refused(r)) return heldBack();
   x.ready = true; x.at = Date.now(); draw();
   clearTimeout(holdTimer); holdTimer = setTimeout(() => { if (S.hold !== x) return; x.ready = false; x.tries = 0; draw(); tryHold(); }, PASSED);
