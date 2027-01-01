@@ -98,6 +98,12 @@ def t_photos(p):
     girl(p, 'Ritika', 'Maangal'); wait(p, 1500)
     check('that window then shows no photo', p.locator('img.ph').count() == 0, str(p.locator('img.ph').count()))
     check('and does not make the store again', not p.evaluate("indexedDB.databases().then(x=>x.some(d=>d.name==='callDiaryDemoPhotos'))"))
+def t_photos_leave_a_waiting_screen(p):
+    start(p); answer_all(p); tap(p, '#someone'); tap(p, '#byname'); wait(p, 1500)
+    check('photos are on the names list', p.locator('img.ph').count() >= 3)
+    p.evaluate("new Promise(r=>{const q=indexedDB.deleteDatabase('callDiaryDemoPhotos');q.onsuccess=()=>r(1);q.onblocked=()=>r(0)})"); wait(p, 800)
+    check('they go at once, on that screen too', p.locator('img.ph').count() == 0, str(p.locator('img.ph').count()))
+    check('and the list stays, with first letters', p.locator('.row div.av').count() >= 4 and p.locator('.row.named').count() > 3, text(p))
 def t_different_girls(p):
     start(p, '&owner'); answer_all(p); tap(p, '#owner'); tap(p, 'button:has-text("Release")')
     check('a likely same girl is held for the owner', has(p, '.notsame') and 'Meera Joshi' in text(p), text(p))

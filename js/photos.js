@@ -10,6 +10,12 @@ let redraw = () => {};
 const kept = new Map(); // key -> { tag, data }; data '' : the helper says there is nothing to show
 let db = null, busy = false, waitUntil = 0, round = 0, ended = false; // ended: this window shows and fetches no more photos
 
+// Every picture on the screen becomes her first letter in place, so that a screen which is not redrawn loses it too.
+function hide() {
+  for (const img of document.querySelectorAll('img.ph')) {
+    const letter = document.createElement('div'); letter.className = img.className; letter.classList.remove('ph'); letter.setAttribute('aria-hidden', 'true'); letter.textContent = img.dataset.first || ''; img.replaceWith(letter);
+  }
+}
 const done = (request) => new Promise((ok, no) => { request.onsuccess = () => ok(request.result); request.onerror = () => no(request.error); });
 function open() {
   const mine = round; // signed out while it was reading: what was read is not taken
@@ -17,7 +23,7 @@ function open() {
     const r = indexedDB.open(NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'key' });
     const d = await done(r);
     // Another window is removing the store (the app was taken back to version 8): let go, and keep nothing more in this one.
-    d.onversionchange = () => { d.close(); ended = true; round++; kept.clear(); db = Promise.resolve(null); redraw(); };
+    d.onversionchange = () => { d.close(); ended = true; round++; kept.clear(); db = Promise.resolve(null); hide(); redraw(); };
     const all = await done(d.transaction('p').objectStore('p').getAll());
     if (mine === round) for (const x of all) if (!kept.has(x.key)) kept.set(x.key, x);
     return d;

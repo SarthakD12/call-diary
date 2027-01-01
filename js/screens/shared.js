@@ -10,7 +10,7 @@ export const homeButton = (app, go = app.home) => round('homeicon', 'home', W.go
 export const topBar = (back, middle, home) => h('div.top', null, back, h('div.grow', null, middle), home);
 export function avatar(g, big) {
   const src = photos.of(g), cls = big ? 'big' : '';
-  return src ? h('img.av.ph', { class: cls, src, alt: '' }) : h('div.av', { class: cls, 'aria-hidden': 'true' }, [...g.name][0]);
+  return src ? h('img.av.ph', { class: cls, src, alt: '', 'data-first': [...g.name][0] }) : h('div.av', { class: cls, 'aria-hidden': 'true' }, [...g.name][0]);
 }
 export const amberBox = (words, big = 't20') => h('div.amber-box', { class: big }, h('b', null, words[0]), h('div.t18', null, words[1]));
 
