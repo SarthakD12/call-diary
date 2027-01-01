@@ -242,9 +242,12 @@ function build() {
   try { return h('div.page', null, screens[S.screen](app)); } catch (e) { problem('screen ' + S.screen, e); return h('div.page', null, broken()); }
 }
 let movedAt = -1e9, shown = '';
+const APPEARS = ['.stick', '#yes'];
 export function draw(moved) {
   const box = $('app'), page = build(), dial = document.activeElement, fields = 'h1,a,button,textarea,input', at = [...box.querySelectorAll(fields)].indexOf(dial);
   shown = page.outerHTML;
+  // What appears under her finger on the same screen (the Save bar, "Did you send?") must not take the second tap of a double tap.
+  if (!moved && box.firstElementChild && APPEARS.some((s) => page.querySelector(s) && !box.querySelector(s))) movedAt = performance.now();
   const old = box.firstElementChild, clock = !moved && old && dial?.type === 'time' ? [...old.children].find((c) => c.contains(dial)) : null;
   if (clock) { // while the phone's clock is open its field must stay on the page, or the clock closes
     const kids = [...page.children], cut = kids.findIndex((k) => k.querySelector('input[type=time]'));
