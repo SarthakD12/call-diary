@@ -123,7 +123,7 @@ def t_phone_unreadable(p):
 def slow(p, ms): p.evaluate("ms=>ms?localStorage.setItem('test.slow',ms):localStorage.removeItem('test.slow')", ms)
 def t_busy_send_old_yes(p):
     to_send(p); FORCE[0] = {'ok': False, 'code': 'BUSY', 'retry': True}; tap(p, 'a.send', 1500); FORCE[0] = None; p.wait_for_selector('#ready', timeout=20000)
-    wait(p, 58500); slow(p, 30000); tap(p, 'a.send', 4000)
+    slow(p, 30000); wait(p, 21000); tap(p, 'a.send', 4000)
     check('B6 a yes that runs out while the last check is waiting does not open WhatsApp', not links(p) and has(p, '#holding'), str(links(p)) + text(p)); slow(p, 0)
 def t_busy_late_refusal(p):
     real(p, 'owner'); call_s1(p); pick(p, 'Share biodata'); save(p); p.evaluate('__links.length=0')

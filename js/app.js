@@ -115,13 +115,30 @@ function confirm(words, yes) { go('confirm', { confirm: { words, yes, from: S.sc
 
 /** Before a call or a message the helper is asked whether she may still be shown. That takes the helper about 6 seconds,
  * so it is asked when her page opens. A call goes when no answer comes in time. A biodata send (mustAnswer) waits for the
- * answer: the page says so and asks again by itself. */
+ * answer: the page says so and asks again by itself.
+ *
+ * On the biodata page one tap opens WhatsApp on a "yes" that came ahead, when the tap's own question is slow. Such a "yes" is trusted
+ * only for FRESH from the moment it was asked, and only while nothing has happened since: see forgetYes(). */
 let checking = false, holdTimer = 0, aheadTimer = 0;
-const PASSED = MINUTE; // how long an answer counts
+const FRESH = 20000, REASK = 10000, TIMES = 24; // how long a "yes" is trusted; how often the biodata page asks again, and how many times
 const TAP = 2500, LONG = 30000; // how long a tap waits; how long the request itself may take
 const ACTIVE = ['send'];
-const asks = new Map(), said = new Map(); // the question on its way about each girl, and the last clear answer
-const lately = (g, yes) => { const x = said.get(g.key); return !!x && x.yes === yes && (!yes || Date.now() - x.at < PASSED); }; // a "no" stays until a newer "yes"
+const asks = new Map(), said = new Map(), newest = new Map(); // the question on its way about each girl, the last clear answer, the latest question answered
+const saidNo = (g) => said.get(g.key)?.yes === false; // a "no" stays until a newer "yes"
+let stretch = 0, count = 0, trusted = null, shownFor = '', lateNo = 0; // see forgetYes()
+const watch = new Set(); // girls whose WhatsApp was opened: a refusal that comes after is shown
+const subject = () => { const g = S.screen === 'send' && app.owed(); return g ? JSON.stringify([g.key, g.live.map((n) => [n.dial, !!n.noWa, !!n.sent])]) : S.screen + ' ' + S.key; };
+const freshYes = (g) => !!trusted && trusted.key === g.key && trusted.stretch === stretch && Date.now() >= trusted.sent && Date.now() - trusted.sent < FRESH
+  && performance.now() - trusted.tick < FRESH // two clocks: one stops while the phone sleeps, the other can be set by hand
+  && navigator.onLine !== false && !document.hidden && S.screen === 'send' && shownFor === subject();
+/** Another page, girl or number, the app hidden, or no internet: no "yes" from before counts, also one still on its way. */
+function forgetYes() {
+  stretch++; trusted = null;
+  if (S.hold?.ready) { S.hold.ready = false; S.hold.tries = 0; retryHold(0); setTimeout(soon, 0); }
+  clearTimeout(aheadTimer); aheadTimer = setTimeout(lookAhead, 0);
+}
+/** A refusal after WhatsApp was opened. Said now, and again when she comes back if she was away. */
+function sayLate() { lateNo = Date.now(); note(W.blocked); sync.refresh().then(() => soon()); }
 async function ask1(g, wait) { return navigator.onLine === false ? { ok: false, code: 'NET', retry: true } : ask('check', { site: g.site, girlId: g.id }, wait); }
 const noAnswer = (r) => !r.ok && r.retry !== false;
 /** Any clear "no" stops it. */
@@ -131,22 +148,30 @@ const signedOut = (r) => r.code === 'SIGN_IN';
  *  a "yes" from before the tap may be out of date by now. */
 function question(g, anew) {
   const key = g.key, old = asks.get(key); if (old && !old.r && !anew) return old;
-  const q = { sent: Date.now(), r: null };
+  const q = { sent: Date.now(), tick: performance.now(), n: ++count, stretch, r: null };
   asks.set(key, q);
   q.wait = ask1({ site: g.site, id: g.id }, LONG).then((r) => {
-    q.r = r; q.at = Date.now(); // an answer to an older question never replaces the answer to a newer one
-    if (!noAnswer(r) && !signedOut(r) && !(said.get(key)?.sent > q.sent)) said.set(key, { yes: !refused(r), at: q.at, sent: q.sent });
+    q.r = r;
+    if (refused(r)) { if (trusted?.key === key) trusted = null; if (watch.delete(key)) sayLate(); } // a "no" takes any "yes" with it
+    if (!noAnswer(r) && !signedOut(r) && !(said.get(key)?.n > q.n)) said.set(key, { yes: !refused(r), n: q.n });
+    if (newest.get(key) > q.n) return r; // an answer to an older question never replaces the answer to a newer one
+    newest.set(key, q.n);
+    trusted = r.ok && r.eligible === true && q.stretch === stretch ? { key, sent: q.sent, tick: q.tick, stretch } : null;
     return r;
   });
   return q;
 }
-/** Asked ahead, while she reads: on her page once, on the biodata page again before the answer gets old. */
+/** Asked ahead, while she reads: on her page once, on the biodata page again and again, so that the "yes" stays fresh. */
 function lookAhead(again = 0) {
   clearTimeout(aheadTimer);
   const g = S.screen === 'send' ? app.owed() : S.screen === 'girl' ? app.girl() : null;
   if (!g || g.gone || !state.session || document.hidden || navigator.onLine === false) return;
-  const q = asks.get(g.key), q2 = q && (!q.r || (!noAnswer(q.r) && Date.now() - q.at < PASSED - 15000)) ? q : question(g), at = S.screen;
-  q2.wait.then(() => { if (S.screen === at && at === 'send' && app.owed()?.key === g.key && again < 10) aheadTimer = setTimeout(() => lookAhead(again + 1), PASSED - 10000); });
+  const q = asks.get(g.key), at = S.screen;
+  const q2 = q && q.stretch === stretch && (!q.r || (!noAnswer(q.r) && Date.now() - q.sent < REASK - 500)) ? q : question(g, true);
+  q2.wait.then(() => {
+    if (S.screen !== at || at !== 'send' || app.owed()?.key !== g.key || again >= TIMES) return;
+    clearTimeout(aheadTimer); aheadTimer = setTimeout(() => lookAhead(again + 1), Math.max(1000, q2.sent + REASK - Date.now()));
+  });
 }
 /** Home, unless she has gone to another screen meanwhile: that one stays as it is. The refusal also takes any earlier "yes". */
 async function heldBack(from = S.screen, at = S.key) { drop_hold(); note(W.blocked); await sync.refresh(); if (S.screen === from && S.key === at) app.home(); else soon(); }
@@ -161,7 +186,7 @@ async function tryHold() {
   if (!ACTIVE.includes(S.screen) || S.key !== x.key) return drop_hold();
   if (document.hidden) return retryHold(3000);
   x.waiting = true;
-  const r = await question(x).wait; x.waiting = false;
+  const q = question(x, asks.get(x.key)?.stretch !== stretch), r = await q.wait; x.waiting = false;
   if (S.hold !== x) return;
   if (!ACTIVE.includes(S.screen) || S.key !== x.key) { // she left the page while it was asking: a "no" still counts, without moving her
     drop_hold(); if (refused(r)) { note(W.blocked); await sync.refresh(); soon(); } return;
@@ -169,8 +194,14 @@ async function tryHold() {
   if (signedOut(r)) { drop_hold(); return sync.sessionOver(); }
   if (noAnswer(r)) { retryHold([5000, 10000, 20000, 30000][Math.min(x.tries++, 3)]); return soon(); }
   if (refused(r)) return heldBack();
-  x.ready = true; x.at = Date.now(); draw();
-  clearTimeout(holdTimer); holdTimer = setTimeout(() => { if (S.hold !== x) return; x.ready = false; x.tries = 0; draw(); tryHold(); }, PASSED);
+  if (q.stretch !== stretch) return retryHold(0); // asked before something changed: ask again
+  x.ready = true; draw();
+  const until = () => { clearTimeout(holdTimer); holdTimer = setTimeout(() => {
+    if (S.hold !== x) return;
+    if (freshYes(app.owed() || x)) return until();
+    x.ready = false; x.tries = 0; draw(); tryHold();
+  }, Math.max(1000, (trusted?.sent || q.sent) + FRESH - Date.now())); };
+  until();
 }
 async function reach(event, g, then, mustAnswer) {
   event.preventDefault();
@@ -179,21 +210,21 @@ async function reach(event, g, then, mustAnswer) {
   const go = () => { const to = href && forPhone(g, href); then(); if (to) { const a = h('a', { href: to, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); } };
   const held = mustAnswer && S.hold?.key === g.key ? S.hold : null;
   if (held && !held.ready) return tryHold(); // she tapped again while it waits
-  // The "yes" the waiting page got, under a minute old, counts only when the phone is online and the tap's own question is still unanswered after
-  // its wait (TAP: our own timer, not a request that ran out). No internet, or a quick "busy", is not that. Looked at after the wait, not at the tap.
-  const fresh = (r) => r.code === 'TAP' && navigator.onLine !== false && !!held && Date.now() - held.at < PASSED;
+  // A fresh "yes" counts only when the tap's own question is still unanswered after its wait (TAP: our own timer, not a request that ran out).
+  // A quick "busy" is not that. Looked at after the wait, not at the tap.
+  const fresh = (r) => r.code === 'TAP' && freshYes(g);
   checking = true;
   try {
     const q = question(g, true);
     let timer; const r = await Promise.race([q.wait, new Promise((ok) => { timer = setTimeout(() => ok({ ok: false, code: 'TAP', retry: true }), TAP); })]); clearTimeout(timer);
     if (signedOut(r)) return sync.sessionOver();
-    if (refused(r) || (noAnswer(r) && lately(g, false))) return await heldBack(from, at); // a "no" counts even if she has moved on
+    if (refused(r) || (noAnswer(r) && saidNo(g))) return await heldBack(from, at); // a "no" counts even if she has moved on
     // she has moved on meanwhile: what she tapped is not on the screen any more
     if (S.screen !== from || S.key !== at || (from === 'send' && app.owed()?.key !== g.key) || (href && ![...document.querySelectorAll('#app a[href]')].some((x) => x.getAttribute('href') === href))) return;
     if (mustAnswer && noAnswer(r) && !fresh(r)) return holdFor(g);
-    if (mustAnswer) drop_hold();
+    if (mustAnswer) { drop_hold(); trusted = null; watch.add(g.key); }
     go();
-    if (!q.r) q.wait.then((late) => { if (refused(late)) { note(W.blocked); sync.refresh().then(() => soon()); } });
+    if (!mustAnswer && !q.r) q.wait.then((late) => { if (refused(late)) { note(W.blocked); sync.refresh().then(() => soon()); } });
   } finally { checking = false; }
 }
 
@@ -224,7 +255,7 @@ function go(screen, x = {}) {
   if (screen === 'questions' && !S.key && asks.some((c) => c.classList.contains('answered'))) asks.find((c) => !c.classList.contains('answered'))?.scrollIntoView({ block: 'start' }); // where she stopped
   if (screen === 'questions' && S.key) asks.find((c) => c.dataset.key === S.key)?.scrollIntoView({ block: 'start' }); // back at the same family
 }
-function sign(why) { S.came = null; parts.voice?.forget(); S.screen = 'signin'; S.call = ''; $('app').replaceChildren(); splash(false); topLine(); signScreen(why, { ready: open, notice: showNotice }); }
+function sign(why) { forgetYes(); S.came = null; parts.voice?.forget(); S.screen = 'signin'; S.call = ''; $('app').replaceChildren(); splash(false); topLine(); signScreen(why, { ready: open, notice: showNotice }); }
 export function showNotice(kind) { S.notice = kind === 'paused' && state.session && state.misses < 3 ? 'busy' : kind; S.screen = 'notice'; $('signin').hidden = true; splash(false); draw(true); }
 app.leaveNotice = () => S.notice === 'empty' ? location.reload() : state.session ? open() : sign();
 
@@ -239,6 +270,7 @@ function build() {
   if (state.session && !state.ended && state.data && S.screen) void photos.want(app.world.all, ask, () => soon()); // what is missing comes by itself
   if (S.screen && !WHILE_OWED.includes(S.screen) && !(S.screen === 'owner' && data().role === 'owner') && app.owed()) { S.screen = 'send'; S.call = ''; } // the owner's view stays open to him
   if (S.screen === 'send' && app.owed()) S.key = app.owed().key;
+  if (subject() !== shownFor) { shownFor = subject(); forgetYes(); }
   try { return h('div.page', null, screens[S.screen](app)); } catch (e) { problem('screen ' + S.screen, e); return h('div.page', null, broken()); }
 }
 let movedAt = -1e9, shown = '';
@@ -587,15 +619,16 @@ $('app').addEventListener('click', (e) => {
 
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); if (parts.voice?.listening()) { parts.voice.stop(true); if (S.screen === 'after') draw(); } if (sync.anythingUnsent()) sync.pump(); return; }
+  if (document.hidden) { hiddenAt = Date.now(); forgetYes(); if (Date.now() - lateNo > 12000) lateNo = 0; if (parts.voice?.listening()) { parts.voice.stop(true); if (S.screen === 'after') draw(); } if (sync.anythingUnsent()) sync.pump(); return; }
+  if (lateNo) { lateNo = 0; note(W.blocked); }
   if (!state.session) return;
-  sync.retrySoon();
+  lookAhead(); sync.retrySoon();
   // Back after ten minutes is a new opening. A form, or a message being sent, stays where it was.
   if (Date.now() - hiddenAt > 10 * MINUTE && !IN_FORM.includes(S.screen) && !freshPlace()) return void open();
   sync.pump(); if (S.screen !== 'notice' && Date.now() - (state.loadedAt || 0) > MINUTE) sync.refresh().then(() => soon());
 });
-addEventListener('online', () => { if (S.hold) retryHold(500); sync.retrySoon(); sync.endOld(); if (state.trouble === 'offline') state.trouble = ''; if (S.screen === 'notice' && state.session) open(); else if (state.session) sync.pump().then(sync.refresh).then(() => soon()); });
-addEventListener('offline', () => { state.trouble = 'offline'; soon(); });
+addEventListener('online', () => { lookAhead(); if (S.hold) retryHold(500); sync.retrySoon(); sync.endOld(); if (state.trouble === 'offline') state.trouble = ''; if (S.screen === 'notice' && state.session) open(); else if (state.session) sync.pump().then(sync.refresh).then(() => soon()); });
+addEventListener('offline', () => { forgetYes(); state.trouble = 'offline'; soon(); });
 setInterval(() => {
   if (document.hidden) return;
   if (navigator.onLine !== false) sync.endOld();
