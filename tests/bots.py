@@ -62,6 +62,7 @@ class Bot:
         except Exception:
             if need: raise Lost(sel)
             return False
+        if s.habit == 'slow': s.w(1200)  # a page that came late: a person needs a second to read it, and the app ignores quicker taps
         s.trail.append(sel)
         try:
             if s.habit == 'double':  # a finger: the same spot twice, whatever is there the second time
