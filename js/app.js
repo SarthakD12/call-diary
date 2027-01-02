@@ -176,9 +176,9 @@ async function reach(event, g, then, mustAnswer) {
   const go = () => { const to = href && forPhone(g, href); then(); if (to) { const a = h('a', { href: to, rel: 'noreferrer' }); document.body.append(a); a.click(); a.remove(); } };
   const held = mustAnswer && S.hold?.key === g.key ? S.hold : null;
   if (held && !held.ready) return tryHold(); // she tapped again while it waits
-  // A "yes" under a minute old counts only when the phone is online and the tap's own question is still unanswered after
+  // The "yes" the waiting page got, under a minute old, counts only when the phone is online and the tap's own question is still unanswered after
   // its wait (TAP: our own timer, not a request that ran out). No internet, or a quick "busy", is not that. Looked at after the wait, not at the tap.
-  const fresh = (r) => r.code === 'TAP' && navigator.onLine !== false && ((!!held && Date.now() - held.at < PASSED) || lately(g, true));
+  const fresh = (r) => r.code === 'TAP' && navigator.onLine !== false && !!held && Date.now() - held.at < PASSED;
   checking = true;
   try {
     const q = question(g);

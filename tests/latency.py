@@ -7,9 +7,11 @@ from playwright.sync_api import sync_playwright
 def to_send(p): f.to_send(p)
 def quick(p, sel, ms=700):
     p.evaluate('__links.length=0'); p.locator(sel).first.click(); wait(p, ms); return len(f.links(p))
-def t_send_page_asks_ahead(p):
+def t_send_needs_a_live_yes(p):
     real(p); f.slow(p, 6000); call_s1(p); wait(p, 6000); pick(p, 'Share biodata'); save(p); wait(p, 7000)
-    check('T1 a minute-fresh yes: WhatsApp opens on one tap, within 3 s', quick(p, 'a.send', 3200) == 1 and has(p, '#yes'), str(f.links(p)) + text(p))
+    check('T1 a yes from before the tap does not send by itself', quick(p, 'a.send', 3200) == 0 and has(p, '#holding'), str(f.links(p)) + text(p))
+    wait(p, 4000); check('T1 ready when the live answer comes', has(p, '#ready'), text(p))
+    check('T1 then one tap opens it', quick(p, 'a.send', 3200) == 1 and has(p, '#yes'), str(f.links(p)) + text(p))
 def t_send_early_tap(p):
     real(p); call_s1(p); pick(p, 'Share biodata'); save(p); wait(p); f.slow(p, 6000); p.reload(); p.wait_for_selector('a.send', timeout=20000); wait(p, 1200)
     check('T2 tapped at once: waits and says so', quick(p, 'a.send') == 0, text(p))
