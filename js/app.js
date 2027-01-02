@@ -215,13 +215,18 @@ async function reach(event, g, then, mustAnswer) {
   const fresh = (r) => r.code === 'TAP' && freshYes(g);
   checking = true;
   try {
-    const q = question(g, true);
+    const q = question(g, true), began = stretch;
     let timer; const r = await Promise.race([q.wait, new Promise((ok) => { timer = setTimeout(() => ok({ ok: false, code: 'TAP', retry: true }), TAP); })]); clearTimeout(timer);
     if (signedOut(r)) return sync.sessionOver();
     if (refused(r) || (noAnswer(r) && saidNo(g))) return await heldBack(from, at); // a "no" counts even if she has moved on
     // she has moved on meanwhile: what she tapped is not on the screen any more
     if (S.screen !== from || S.key !== at || (from === 'send' && app.owed()?.key !== g.key) || (href && ![...document.querySelectorAll('#app a[href]')].some((x) => x.getAttribute('href') === href))) return;
-    if (mustAnswer && noAnswer(r) && !fresh(r)) return holdFor(g);
+    if (mustAnswer) {
+      const newer = newest.get(g.key) > q.n; // a newer question has been answered meanwhile: that answer wins over this one
+      if (newer && saidNo(g)) return await heldBack(from, at);
+      const left = began !== stretch; // she left the app, the internet went, or a number changed, since the tap
+      if (left || (newer ? !freshYes(g) : noAnswer(r) && !fresh(r))) { holdFor(g); if (left || newer) retryHold(0); return; }
+    }
     if (mustAnswer) { drop_hold(); trusted = null; watch.add(g.key); }
     go();
     if (!mustAnswer && !q.r) q.wait.then((late) => { if (refused(late)) { note(W.blocked); sync.refresh().then(() => soon()); } });

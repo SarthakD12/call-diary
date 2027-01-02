@@ -93,6 +93,18 @@ def t_ready_then_hidden(p):
     f.to_send(p); f.FORCE[0] = {'ok': False, 'code': 'BUSY', 'retry': True}; tap(p, 'a.send', 1500); f.FORCE[0] = None; wait(p, 6000)
     check('T24 ready', has(p, '#ready'), text(p)); f.slow(p, 9000); hide(p, True); wait(p, 300); hide(p, False); wait(p, 300)
     check('T24 "ready" does not outlive the app being hidden', not has(p, '#ready'), text(p)); stays(p, 'T24 and does not open')
+# The tap's own question answers "yes" after 2 s; meanwhile she leaves the app and comes back, which asks a newer one.
+def away_in_the_tap(p, newer, slow=0):
+    p.add_init_script(LATE); ready(p); p.evaluate("__links.length=0; localStorage.setItem('test.late', 2000)"); p.locator('a.send').first.click(); wait(p, 500)
+    p.evaluate("localStorage.removeItem('test.late')"); f.FORCE[0] = newer
+    if slow: f.slow(p, slow)
+    hide(p, True); wait(p, 200); hide(p, False); wait(p, 2800)
+def t_newer_no_in_the_tap(p):
+    away_in_the_tap(p, {'ok': True, 'eligible': False}); check('T25 a newer no beats the yes to the tap', not f.links(p) and noted(p), str(f.links(p)) + text(p))
+def t_newer_busy_in_the_tap(p):
+    away_in_the_tap(p, {'ok': False, 'code': 'BUSY', 'retry': True}); check('T26 a newer "busy" too', not f.links(p), str(f.links(p)) + text(p))
+def t_left_in_the_tap(p):
+    away_in_the_tap(p, None, 9000); check('T27 she left the app during the tap: its yes does not open WhatsApp', not f.links(p) and has(p, '#holding'), str(f.links(p)) + text(p))
 only = sys.argv[2:]
 with sync_playwright() as pw:
     b = pw.chromium.launch()
