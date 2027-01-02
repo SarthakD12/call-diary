@@ -127,13 +127,16 @@ const noAnswer = (r) => !r.ok && r.retry !== false;
 /** Any clear "no" stops it. */
 const refused = (r) => r.ok ? r.eligible === false : r.retry === false;
 const signedOut = (r) => r.code === 'SIGN_IN';
-/** The question that is on its way for her, or a new one. One that is given up on is not thrown away by a tap. */
-function question(g) {
-  const key = g.key, old = asks.get(key); if (old && !old.r) return old;
+/** A new question about her, or, while the page looks ahead or waits, the one already on its way. A tap always asks anew:
+ *  a "yes" from before the tap may be out of date by now. */
+function question(g, anew) {
+  const key = g.key, old = asks.get(key); if (old && !old.r && !anew) return old;
   const q = { sent: Date.now(), r: null };
   asks.set(key, q);
   q.wait = ask1({ site: g.site, id: g.id }, LONG).then((r) => {
-    q.r = r; q.at = Date.now(); if (!noAnswer(r) && !signedOut(r)) said.set(key, { yes: !refused(r), at: q.at }); return r;
+    q.r = r; q.at = Date.now(); // an answer to an older question never replaces the answer to a newer one
+    if (!noAnswer(r) && !signedOut(r) && !(said.get(key)?.sent > q.sent)) said.set(key, { yes: !refused(r), at: q.at, sent: q.sent });
+    return r;
   });
   return q;
 }
@@ -181,7 +184,7 @@ async function reach(event, g, then, mustAnswer) {
   const fresh = (r) => r.code === 'TAP' && navigator.onLine !== false && !!held && Date.now() - held.at < PASSED;
   checking = true;
   try {
-    const q = question(g);
+    const q = question(g, true);
     let timer; const r = await Promise.race([q.wait, new Promise((ok) => { timer = setTimeout(() => ok({ ok: false, code: 'TAP', retry: true }), TAP); })]); clearTimeout(timer);
     if (signedOut(r)) return sync.sessionOver();
     if (refused(r) || (noAnswer(r) && lately(g, false))) return await heldBack(from, at); // a "no" counts even if she has moved on

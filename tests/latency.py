@@ -40,6 +40,13 @@ def t_quick_no_is_kept(p):
 def t_ready_then_offline(p):
     real(p); call_s1(p); pick(p, 'Share biodata'); save(p); wait(p, 2000); p.context.set_offline(True); wait(p, 300)
     check('T9 no internet: an earlier yes does not open WhatsApp', quick(p, 'a.send', 3200) == 0, str(f.links(p)) + text(p))
+# The sheet is read at once, the answer arrives late: a "yes" that was true when asked and is not true any more.
+LATE = """(()=>{const F=window.fetch;window.fetch=(u,o)=>{const d=+localStorage.getItem('test.late'),r=F(u,o);return d?r.then((x)=>new Promise((ok)=>setTimeout(()=>ok(x),d))):r}})()"""
+def t_tap_asks_after_the_tap(p):
+    p.add_init_script(LATE); real(p); call_s1(p); pick(p, 'Share biodata'); save(p); wait(p)
+    p.evaluate("localStorage.setItem('test.late', 3500)"); p.reload(); p.wait_for_selector('a.send', timeout=20000); wait(p, 1900)
+    p.evaluate("localStorage.removeItem('test.late')"); f.FORCE[0] = {'ok': True, 'eligible': False}
+    n = quick(p, 'a.send', 3200); check('T10 a send tap does not use a check that was started before the tap', n == 0, str(f.links(p)) + text(p))
 only = sys.argv[2:]
 with sync_playwright() as pw:
     b = pw.chromium.launch()
